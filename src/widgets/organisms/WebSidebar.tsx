@@ -207,7 +207,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: radii.md,
   },
   brandCollapsed: { justifyContent: 'center', paddingHorizontal: 0 },
-  logo: { width: 32, height: 32, borderRadius: 8 },
+  logo: { width: 32, height: 32, borderRadius: 8, borderWidth: 1, borderColor: colors.brand.goldSoft },
   add: {
     flexDirection: 'row',
     alignItems: 'center',
