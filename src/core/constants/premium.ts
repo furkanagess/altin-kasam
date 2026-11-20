@@ -3,6 +3,12 @@ import { TIMEFRAMES, type Currency, type Timeframe } from '@/src/core/constants/
 /** RevenueCat panelindeki entitlement kimliği ile aynı olmalı. */
 export const PREMIUM_ENTITLEMENT = 'premium';
 
+/**
+ * Paywall'da gösterilen RevenueCat offering'i (iOS ve Android). Panelde bulunamazsa "current"
+ * olarak işaretli offering'e düşülür.
+ */
+export const PREMIUM_OFFERING = 'pro-altinkasam';
+
 /** Ücretsiz / Pro ayrımı tek yerden yönetilir. */
 /** Grafik periyotları Pro kısıtı olmadan herkese açıktır. */
 export const FREE_TIMEFRAMES: readonly Timeframe[] = TIMEFRAMES;

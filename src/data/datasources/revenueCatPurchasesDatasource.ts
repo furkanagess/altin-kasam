@@ -1,4 +1,4 @@
-import { PREMIUM_ENTITLEMENT } from '@/src/core/constants/premium';
+import { PREMIUM_ENTITLEMENT, PREMIUM_OFFERING } from '@/src/core/constants/premium';
 import type { IPurchasesDatasource } from '@/src/data/datasources/purchasesDatasource';
 import type { SubscriptionPackage, SubscriptionPeriod } from '@/src/domain/models';
 import Purchases, {
@@ -43,19 +43,42 @@ const ACTIVATION_RETRIES = 3;
 const ACTIVATION_DELAY_MS = 1500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function toPackage(pkg: PurchasesPackage, offeringId?: string): SubscriptionPackage {
+/**
+ * Kartta gerçekte ödenen dönem gösterilir: önce mağazanın bildirdiği ISO 8601 dönem esas alınır,
+ * RevenueCat paket türü (`$rc_annual` vb.) yalnızca dönem yoksa (ömür boyu) kullanılır. Böylece
+ * mağazada aylık faturalanan bir plan, RevenueCat'te yıllık pakete bağlansa bile "Yıllık" görünmez.
+ */
+function periodOf(pkg: PurchasesPackage): SubscriptionPeriod {
+  const iso = pkg.product.subscriptionPeriod;
+  if (iso === 'P1Y' || iso === 'P12M') return 'annual';
+  if (iso === 'P1M' || iso === 'P4W') return 'monthly';
+  return PERIODS[pkg.packageType] ?? 'other';
+}
+
+/** Play deneme süresini çoğunlukla "P1W" olarak verir; iOS ile aynı görünsün diye gün cinsine çevrilir. */
+function trialLabel(count: number, unit: string): string | undefined {
+  if (unit === 'WEEK') return `${count * 7} gün ücretsiz`;
+  const label = TRIAL_UNITS[unit];
+  return label ? `${count} ${label} ücretsiz` : undefined;
+}
+
+function trialOf(pkg: PurchasesPackage): string | undefined {
+  // Google Play: deneme, varsayılan teklifin ücretsiz aşamasıdır. Kullanıcı uygun değilse Play teklifi
+  // döndürmez ve deneme gösterilmez.
+  const free = pkg.product.defaultOption?.freePhase?.billingPeriod;
+  if (free) return trialLabel(free.value, free.unit);
   const intro = pkg.product.introPrice;
-  const unit = intro ? TRIAL_UNITS[intro.periodUnit] : undefined;
+  return intro && intro.price === 0 ? trialLabel(intro.periodNumberOfUnits, intro.periodUnit) : undefined;
+}
+
+function toPackage(pkg: PurchasesPackage, offeringId?: string): SubscriptionPackage {
   return {
     id: pkg.identifier,
     title: pkg.product.title,
     priceString: pkg.product.priceString,
     price: pkg.product.price,
-    period: PERIODS[pkg.packageType] ?? 'other',
-    trial:
-      intro && intro.price === 0 && unit
-        ? `${intro.periodNumberOfUnits} ${unit} ücretsiz`
-        : undefined,
+    period: periodOf(pkg),
+    trial: trialOf(pkg),
     offeringId,
   };
 }
@@ -84,10 +107,11 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
 
   async getPackages(): Promise<SubscriptionPackage[]> {
     const offerings = await Purchases.getOfferings();
-    const available = offerings.current?.availablePackages ?? [];
+    const offering = offerings.all[PREMIUM_OFFERING] ?? offerings.current;
+    const available = offering?.availablePackages ?? [];
     this.packages.clear();
     for (const pkg of available) this.packages.set(pkg.identifier, pkg);
-    return available.map((pkg) => toPackage(pkg, offerings.current?.identifier));
+    return available.map((pkg) => toPackage(pkg, offering?.identifier));
   }
 
   async purchase(packageId: string): Promise<boolean> {

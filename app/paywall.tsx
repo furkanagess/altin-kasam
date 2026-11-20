@@ -43,6 +43,14 @@ const PERIOD_LABEL: Record<SubscriptionPeriod, string> = {
   other: 'Paket',
 };
 
+/** Paket kartındaki kısa açıklama; dar kartta en fazla iki satır. */
+const PERIOD_DESCRIPTION: Record<SubscriptionPeriod, string> = {
+  annual: 'En uygun fiyatla bir yıl boyunca Pro',
+  monthly: 'Taahhüt yok, her an iptal et',
+  lifetime: 'Bir kez öde, Pro hep senin',
+  other: 'Tüm Pro özellikleri',
+};
+
 const PERIOD_ORDER: SubscriptionPeriod[] = ['annual', 'monthly', 'lifetime', 'other'];
 
 /** Ayarlar > "Pro ekranını önizle": mağaza yapılandırılmamışsa bu örnek fiyatlar gösterilir, satın alma yapılmaz. */
@@ -118,7 +126,7 @@ function PlanCard({
         style={[styles.plan, active && styles.planActive]}
         role="radio"
         aria-checked={active}
-        accessibilityLabel={`${PERIOD_LABEL[pkg.period]}, ${pkg.priceString}${pkg.trial ? `, ${pkg.trial}` : ''}${badge ? `, ${badge}` : ''}`}
+        accessibilityLabel={`${PERIOD_LABEL[pkg.period]}, ${pkg.priceString}, ${PERIOD_DESCRIPTION[pkg.period]}${pkg.trial ? `, ${pkg.trial}` : ''}${badge ? `, ${badge}` : ''}`}
       >
         <View style={styles.planHead}>
           <AppText variant="bodyStrong">{PERIOD_LABEL[pkg.period]}</AppText>
@@ -131,6 +139,9 @@ function PlanCard({
         </AppText>
         <AppText variant="caption" tone="secondary" numberOfLines={1}>
           {perMonth ?? (pkg.period === 'lifetime' ? 'tek seferlik ödeme' : pkg.period === 'monthly' ? 'her ay yenilenir' : ' ')}
+        </AppText>
+        <AppText variant="caption" numberOfLines={2} style={styles.planDesc}>
+          {PERIOD_DESCRIPTION[pkg.period]}
         </AppText>
         {pkg.trial ? (
           <AppText variant="caption" tone="up" numberOfLines={1} style={styles.trial}>
@@ -516,6 +527,7 @@ const useStyles = makeStyles((colors) => ({
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   planPrice: { marginTop: 2 },
   trial: { fontWeight: '700' },
+  planDesc: { marginTop: 6, minHeight: 32 },
   radio: {
     width: 20,
     height: 20,
