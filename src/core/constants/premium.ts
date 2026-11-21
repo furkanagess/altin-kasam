@@ -21,11 +21,23 @@ export const isWeeklyAnalysisLocked = (index: number, isPremium: boolean) => !is
 /** Kasayı CSV'ye aktarma: ücretsiz planda bu kadar kez kullanılabilir. Paylaşım görseli herkese açıktır. */
 export const FREE_EXPORT_USES = 1;
 
-export type PaywallReason = 'welcome' | 'value' | 'alarmTriggered' | 'timeframe' | 'currency' | 'insight' | 'widget' | 'alarm' | 'calendar' | 'weekly' | 'export' | 'shareImage';
+export type PaywallReason =
+  | 'welcome'
+  | 'value'
+  | 'alarmTriggered'
+  | 'vaultProfit'
+  | 'goalMilestone'
+  | 'vaultShared'
+  | 'bigMove'
+  | 'timeframe' | 'currency' | 'insight' | 'widget' | 'alarm' | 'calendar' | 'weekly' | 'export' | 'shareImage';
 
 export const PAYWALL_REASON_TEXT: Record<PaywallReason, string> = {
   welcome: 'Hoş geldin! Pro ile alarm sınırı kalkar; güncel haftalık analiz, ekonomik takvim hatırlatmaları ve daha fazlası açılır. İstersen şimdilik ücretsiz devam edebilirsin.',
   value: 'Kasan büyüyor. Pro ile alarm sınırı kalkar, güncel haftalık analiz ve ekonomik takvim açılır.',
+  vaultProfit: 'Kasan kârda, tebrikler! Pro ile kasanı dolar ve euro ile izle, tutarlarıyla paylaş, CSV olarak sakla.',
+  goalMilestone: 'Hedefine bir adım daha yaklaştın! Pro ile hedef fiyatlara alarm kur, alım için doğru anı kaçırma.',
+  vaultShared: 'Kasan paylaşıldı! Pro ile görselde kasa değerini ve kâr tutarını da göster.',
+  bigMove: 'Altında bugün sert hareket var. Pro ile haberlerden günün yönünü gör, hedef fiyatına alarm kur.',
   alarmTriggered: 'Alarmın çaldı! Pro ile gram, çeyrek, gümüş… istediğin kadar alarm kur, hiçbir hareketi kaçırma.',
   timeframe: '1 ay, 3 ay ve 1 yıllık grafikler Pro’ya dahildir.',
   currency: 'Fiyatları dolar ve euro ile görmek Pro’ya dahildir.',

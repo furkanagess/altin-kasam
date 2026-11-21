@@ -12,6 +12,13 @@ export type EngagementState = {
   softPaywalls: number;
   lastPaywallAt: number;
   reviewAsked: boolean;
+  /** Kutlanmış en yüksek kasa kârı eşiği (%); aynı eşik iki kez kutlanmaz. */
+  profitMilestone: number;
+  /** Kutlanmış en yüksek hedef ilerleme eşiği (0…1) ve hangi hedef dönemine ait olduğu. */
+  goalMilestone: number;
+  goalMilestoneKey: string;
+  /** Sert piyasa hareketinin son bildirildiği gün (YYYY-AA-GG); günde en çok bir kez. */
+  bigMoveDay: string;
 };
 
 const fresh = (): EngagementState => ({
@@ -23,6 +30,10 @@ const fresh = (): EngagementState => ({
   softPaywalls: 0,
   lastPaywallAt: 0,
   reviewAsked: false,
+  profitMilestone: 0,
+  goalMilestone: 0,
+  goalMilestoneKey: '',
+  bigMoveDay: '',
 });
 
 let cache: EngagementState | null = null;

@@ -4,6 +4,7 @@ import { paddings } from '@/src/core/theme';
 import { fileShareDatasource } from '@/src/data/datasources/fileShareDatasource';
 import { portfolioRepository } from '@/src/data/repositories/portfolioRepository';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
+import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
@@ -24,6 +25,7 @@ export default function ShareVaultScreen() {
   const [showAmounts, setShowAmounts] = useState(false);
   const [busy, setBusy] = useState(false);
   const { isPremium, openPaywall } = useSubscription();
+  const { reach } = useValueMoments();
   const cardRef = useRef<React.ComponentRef<typeof View>>(null);
 
   if (!snapshot || !breakdown || !snapshot.holdings.length) {
@@ -42,6 +44,8 @@ export default function ShareVaultScreen() {
       const ok = await fileShareDatasource.shareImage(uri, 'Kasamı paylaş');
       analyticsDatasource.track({ name: 'share_card_shared', ok });
       if (!ok) appAlert('Paylaşım kullanılamıyor', 'Bu cihazda paylaşım menüsü açılamadı.');
+      // Kasasını paylaşan kullanıcı gurur anında: tutarlı görseli Pro ile önerilir (paylaşım menüsü kapandıktan sonra).
+      else if (!isPremium) void reach('vault_shared', 800);
     } catch {
       appAlert('Görsel oluşturulamadı', 'Lütfen tekrar dene.');
     } finally {

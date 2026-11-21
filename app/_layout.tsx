@@ -6,6 +6,7 @@ import { ThemeProvider, useTheme } from '@/src/core/theme';
 import { AddHoldingFab } from '@/src/widgets/organisms/AddHoldingFab';
 import { TourOverlay } from '@/src/widgets/organisms/TourOverlay';
 import { TourProvider } from '@/src/viewmodels/tour/TourProvider';
+import { ProMomentWatcher } from '@/src/viewmodels/engagement/ProMomentWatcher';
 import { NetworkBanner } from '@/src/widgets/organisms/NetworkBanner';
 import { DialogHost } from '@/src/widgets/organisms/DialogHost';
 import { WebModalFrame } from '@/src/widgets/organisms/WebModalFrame';
@@ -274,6 +275,7 @@ function RootNavigator() {
       <AddHoldingFab />
       <NetworkBanner />
       <TourOverlay />
+      <ProMomentWatcher />
       <DialogHost />
       </TourProvider>
     </NavigationThemeProvider>

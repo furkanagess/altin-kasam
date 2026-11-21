@@ -10,6 +10,10 @@ const MOMENT_REASON: Record<ValueMoment, PaywallReason> = {
   holding_added: 'value',
   alarm_created: 'value',
   alarm_triggered: 'alarmTriggered',
+  vault_profit: 'vaultProfit',
+  goal_milestone: 'goalMilestone',
+  vault_shared: 'vaultShared',
+  big_move: 'bigMove',
 };
 
 /**

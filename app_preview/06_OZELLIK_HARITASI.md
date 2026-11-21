@@ -38,7 +38,7 @@ Kaynak listesi `PUBLISHER_FEEDS` (`community.ts`).
 
 ## Pro / abonelik
 `paywall.tsx`, `premium-benefits.tsx`, `manage-subscription.tsx`, `PaywallHero`, `PaywallFeatureMarquee` → `SubscriptionProvider`, `useProGate` → `subscriptionRepository`, `freeUsageRepository`, `trialReminderRepository` → `purchasesDatasource` (RevenueCat).
-Tüm sınırlar ve paywall nedenleri: `src/core/constants/premium.ts`. Kilit görseli `ProMark`, `PremiumLock`.
+Tüm sınırlar ve paywall nedenleri: `src/core/constants/premium.ts`. Yumuşak paywall anları (kasa kârı eşiği, hedef ilerlemesi, sert altın hareketi, kasa paylaşımı): `ProMomentWatcher` (`app/_layout.tsx`) → `useValueMoments` → `decideAtMoment` (`promptsDatasource.ts`, sıklık kuralları `PROMPT_RULES`). Kilit görseli `ProMark`, `PremiumLock`.
 
 ## Hesap bağlama / yedek
 Ayarlar `AccountLinkSection` → `AccountProvider` → `accountRepository` → `firebaseAuthDatasource`, `socialSignInDatasource`, `accountBackupDatasource` → Firebase `account` fonksiyonu.
