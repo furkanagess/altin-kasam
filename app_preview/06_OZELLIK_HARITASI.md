@@ -37,7 +37,7 @@ Kaynak listesi `PUBLISHER_FEEDS` (`community.ts`).
 `InsightCard` (Topluluk), `insight.tsx` → `useMarketInsights` → `insightRepository` → sözlük/eşikler `insights.ts`. Bulanıklık `PremiumBlur`, ibre `SignalGauge`.
 
 ## Pro / abonelik
-`paywall.tsx`, `premium-benefits.tsx`, `manage-subscription.tsx`, `PaywallHero`, `PaywallFeatureCarousel` → `SubscriptionProvider`, `useProGate` → `subscriptionRepository`, `freeUsageRepository`, `trialReminderRepository` → `purchasesDatasource` (RevenueCat).
+`paywall.tsx`, `premium-benefits.tsx`, `manage-subscription.tsx`, `PaywallHero`, `PaywallFeatureMarquee` → `SubscriptionProvider`, `useProGate` → `subscriptionRepository`, `freeUsageRepository`, `trialReminderRepository` → `purchasesDatasource` (RevenueCat).
 Tüm sınırlar ve paywall nedenleri: `src/core/constants/premium.ts`. Kilit görseli `ProMark`, `PremiumLock`.
 
 ## Hesap bağlama / yedek

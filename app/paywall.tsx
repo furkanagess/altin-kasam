@@ -13,7 +13,7 @@ import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvi
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
-import { PaywallFeatureCarousel } from '@/src/widgets/organisms/PaywallFeatureCarousel';
+import { PaywallFeatureMarquee } from '@/src/widgets/organisms/PaywallFeatureMarquee';
 import { PaywallHero } from '@/src/widgets/organisms/PaywallHero';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -43,14 +43,6 @@ const PERIOD_LABEL: Record<SubscriptionPeriod, string> = {
   other: 'Paket',
 };
 
-/** Paket kartındaki kısa açıklama; dar kartta en fazla iki satır. */
-const PERIOD_DESCRIPTION: Record<SubscriptionPeriod, string> = {
-  annual: 'En uygun fiyatla bir yıl boyunca Pro',
-  monthly: 'Taahhüt yok, her an iptal et',
-  lifetime: 'Bir kez öde, Pro hep senin',
-  other: 'Tüm Pro özellikleri',
-};
-
 const PERIOD_ORDER: SubscriptionPeriod[] = ['annual', 'monthly', 'lifetime', 'other'];
 
 /** Ayarlar > "Pro ekranını önizle": mağaza yapılandırılmamışsa bu örnek fiyatlar gösterilir, satın alma yapılmaz. */
@@ -59,9 +51,14 @@ const DEMO_PACKAGES: SubscriptionPackage[] = [
   { id: 'demo-monthly', title: 'Aylık', priceString: '₺129,99', price: 129.99, period: 'monthly' },
 ];
 
+/** Mağazanın gerçekte faturaladığı dönem; başlık pakete, fiyat açıklamaları buna göre yazılır. */
+function billed(pkg: SubscriptionPackage): SubscriptionPeriod {
+  return pkg.billingPeriod ?? pkg.period;
+}
+
 function annualSavingsPercent(packages: SubscriptionPackage[]): number | null {
-  const monthly = packages.find((p) => p.period === 'monthly');
-  const annual = packages.find((p) => p.period === 'annual');
+  const monthly = packages.find((p) => billed(p) === 'monthly');
+  const annual = packages.find((p) => billed(p) === 'annual');
   if (!monthly || !annual || monthly.price <= 0) return null;
   const savings = Math.round((1 - annual.price / (monthly.price * 12)) * 100);
   return savings > 0 ? savings : null;
@@ -73,7 +70,7 @@ function isPaywallReason(value: string | undefined): value is PaywallReason {
 
 /** Yıllık paketin aylık karşılığı; mağaza fiyat metnindeki sayı aynı biçimle değiştirilir (para birimi korunur). */
 function perMonthLabel(pkg: SubscriptionPackage): string | null {
-  if (pkg.period !== 'annual' || pkg.price <= 0) return null;
+  if (billed(pkg) !== 'annual' || pkg.price <= 0) return null;
   const match = pkg.priceString.match(/\d[\d.,\s]*\d|\d/);
   if (!match) return null;
   const monthly = (pkg.price / 12).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -126,7 +123,7 @@ function PlanCard({
         style={[styles.plan, active && styles.planActive]}
         role="radio"
         aria-checked={active}
-        accessibilityLabel={`${PERIOD_LABEL[pkg.period]}, ${pkg.priceString}, ${PERIOD_DESCRIPTION[pkg.period]}${pkg.trial ? `, ${pkg.trial}` : ''}${badge ? `, ${badge}` : ''}`}
+        accessibilityLabel={`${PERIOD_LABEL[pkg.period]}, ${pkg.priceString}${pkg.trial ? `, ${pkg.trial}` : ''}${badge ? `, ${badge}` : ''}`}
       >
         <View style={styles.planHead}>
           <AppText variant="bodyStrong">{PERIOD_LABEL[pkg.period]}</AppText>
@@ -138,10 +135,7 @@ function PlanCard({
           {pkg.priceString}
         </AppText>
         <AppText variant="caption" tone="secondary" numberOfLines={1}>
-          {perMonth ?? (pkg.period === 'lifetime' ? 'tek seferlik ödeme' : pkg.period === 'monthly' ? 'her ay yenilenir' : ' ')}
-        </AppText>
-        <AppText variant="caption" numberOfLines={2} style={styles.planDesc}>
-          {PERIOD_DESCRIPTION[pkg.period]}
+          {perMonth ?? (billed(pkg) === 'lifetime' ? 'tek seferlik ödeme' : billed(pkg) === 'monthly' ? 'her ay yenilenir' : ' ')}
         </AppText>
         {pkg.trial ? (
           <AppText variant="caption" tone="up" numberOfLines={1} style={styles.trial}>
@@ -343,8 +337,8 @@ export default function PaywallScreen() {
           ) : null}
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(220).duration(450)} style={styles.carouselBleed}>
-          <PaywallFeatureCarousel width={contentWidth + paddings.screen * 2} />
+        <Animated.View entering={FadeInDown.delay(220).duration(450)} style={styles.features}>
+          <PaywallFeatureMarquee />
         </Animated.View>
 
       </ScrollView>
@@ -360,7 +354,7 @@ export default function PaywallScreen() {
                   key={pkg.id}
                   pkg={pkg}
                   active={pkg.id === selected?.id}
-                  badge={pkg.period === 'annual' ? (savings ? `%${savings} TASARRUF` : 'EN AVANTAJLI') : undefined}
+                  badge={billed(pkg) === 'annual' ? (savings ? `%${savings} TASARRUF` : 'EN AVANTAJLI') : undefined}
                   onPress={() => {
                     if (pkg.id !== selected?.id) feedbackDatasource.select();
                     setSelectedId(pkg.id);
@@ -508,7 +502,7 @@ const useStyles = makeStyles((colors) => ({
   },
   center: { textAlign: 'center' },
   proWord: { color: colors.brand.gold },
-  carouselBleed: { marginHorizontal: -paddings.screen },
+  features: { marginTop: paddings.xs },
 
 
   loader: { paddingVertical: paddings.md },
@@ -527,7 +521,6 @@ const useStyles = makeStyles((colors) => ({
   planHead: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   planPrice: { marginTop: 2 },
   trial: { fontWeight: '700' },
-  planDesc: { marginTop: 6, minHeight: 32 },
   radio: {
     width: 20,
     height: 20,

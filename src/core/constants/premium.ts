@@ -41,39 +41,72 @@ export const PAYWALL_REASON_TEXT: Record<PaywallReason, string> = {
 export type PremiumFeatureId = 'insight' | 'calendar' | 'widget' | 'currencies' | 'alarms' | 'weekly' | 'vaultExport';
 
 /** Yalnızca uygulamada gerçekten bulunan özellikler listelenir (mağaza kuralı). */
-export const PREMIUM_FEATURES: readonly { id: PremiumFeatureId; title: string; short: string; detail: string }[] = [
+export const PREMIUM_FEATURES: readonly {
+  id: PremiumFeatureId;
+  title: string;
+  short: string;
+  detail: string;
+  /** Paywall listesindeki başlık: kısa, fayda odaklı. */
+  headline: string;
+  /** Paywall listesindeki açıklama: tek satıra sığacak kadar kısa. */
+  pitch: string;
+}[] = [
   {
     id: 'insight',
+    headline: 'Günlük piyasa yönü',
+    pitch: 'Haberlerden günün altın ve gümüş yönü',
     short: 'Topluluk beklentisi',
     title: 'Topluluk beklentisi',
     detail: 'Altın ve gümüş haberlerinin tonundan günlük yükseliş/düşüş yönü ve özet',
   },
   {
     id: 'calendar',
+    headline: 'Kritik kararları kaçırma',
+    pitch: 'Fed, TCMB ve enflasyon kararları önceden',
     short: 'Takvim ve karar raporları',
     title: 'Ekonomik takvim ve karar raporları',
     detail: 'Yaklaşan Fed, TCMB ve enflasyon açıklamaları, hatırlatmalar; açıklanan kararların analizi ve piyasa tepkisi',
   },
   {
     id: 'widget',
+    headline: 'Ana ekranda istediğin fiyat',
+    pitch: 'Widget’ta dilediğin altın ya da gümüş',
     short: 'Widget’ta tür seçimi',
     title: 'Widget’ta istediğin tür',
     detail: 'Ana ekran widget’ında istediğin altın çeşidi ya da gümüş; orta boy widget. Gram altın widget’ı ücretsiz',
   },
   {
     id: 'weekly',
+    headline: 'Haftanın analizi elinde',
+    pitch: 'Altın ve gümüşün haftalık yol haritası',
     short: 'Güncel haftalık analiz',
     title: 'Güncel haftalık analizler',
     detail: 'Bu haftanın ve bir önceki haftanın analiz raporları; daha eski haftalar herkese açık',
   },
   {
     id: 'vaultExport',
+    headline: 'Kasanı aktar ve paylaş',
+    pitch: 'CSV indir, tutarlarla görsel paylaş',
     short: 'Dışa aktar ve paylaş',
     title: 'Kasa dışa aktarma ve tutarlı görsel',
     detail: `Kasanı CSV olarak aktar, paylaşım görselinde tutarları göster · CSV ücretsiz planda ${FREE_EXPORT_USES} kez`,
   },
-  { id: 'currencies', title: 'Dolar ve euro görünümü', short: 'Dolar ve euro', detail: 'Tüm fiyatlar, grafikler ve kasan USD/EUR' },
-  { id: 'alarms', title: 'Sınırsız fiyat alarmı', short: 'Sınırsız alarm', detail: `Ücretsiz plandaki ${FREE_ALARM_LIMIT} alarm sınırı kalkar` },
+  {
+    id: 'currencies',
+    title: 'Dolar ve euro görünümü',
+    short: 'Dolar ve euro',
+    detail: 'Tüm fiyatlar, grafikler ve kasan USD/EUR',
+    headline: 'Dolar ve euro ile bak',
+    pitch: 'Fiyatlar ve kasan USD ya da EUR olarak',
+  },
+  {
+    id: 'alarms',
+    title: 'Sınırsız fiyat alarmı',
+    short: 'Sınırsız alarm',
+    detail: `Ücretsiz plandaki ${FREE_ALARM_LIMIT} alarm sınırı kalkar`,
+    headline: 'Sınırsız fiyat alarmı',
+    pitch: 'Hedef fiyata gelince bildirim al',
+  },
 ];
 
 /** Pro özelliklerinin 24×24 çizgi ikonları (SVG path); paywall ve avantajlar ekranı ortak kullanır. */

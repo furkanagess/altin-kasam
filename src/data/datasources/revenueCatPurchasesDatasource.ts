@@ -43,16 +43,17 @@ const ACTIVATION_RETRIES = 3;
 const ACTIVATION_DELAY_MS = 1500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-/**
- * Kartta gerçekte ödenen dönem gösterilir: önce mağazanın bildirdiği ISO 8601 dönem esas alınır,
- * RevenueCat paket türü (`$rc_annual` vb.) yalnızca dönem yoksa (ömür boyu) kullanılır. Böylece
- * mağazada aylık faturalanan bir plan, RevenueCat'te yıllık pakete bağlansa bile "Yıllık" görünmez.
- */
-function periodOf(pkg: PurchasesPackage): SubscriptionPeriod {
+/** Mağazanın bildirdiği ISO 8601 faturalandırma dönemi; ömür boyu üründe yoktur. */
+function billingPeriodOf(pkg: PurchasesPackage): SubscriptionPeriod | undefined {
   const iso = pkg.product.subscriptionPeriod;
   if (iso === 'P1Y' || iso === 'P12M') return 'annual';
   if (iso === 'P1M' || iso === 'P4W') return 'monthly';
-  return PERIODS[pkg.packageType] ?? 'other';
+  return undefined;
+}
+
+/** Kart başlığı RevenueCat paketinden gelir; paket türü özel tanımlıysa mağaza dönemine bakılır. */
+function periodOf(pkg: PurchasesPackage): SubscriptionPeriod {
+  return PERIODS[pkg.packageType] ?? billingPeriodOf(pkg) ?? 'other';
 }
 
 /** Play deneme süresini çoğunlukla "P1W" olarak verir; iOS ile aynı görünsün diye gün cinsine çevrilir. */
@@ -78,6 +79,7 @@ function toPackage(pkg: PurchasesPackage, offeringId?: string): SubscriptionPack
     priceString: pkg.product.priceString,
     price: pkg.product.price,
     period: periodOf(pkg),
+    billingPeriod: billingPeriodOf(pkg),
     trial: trialOf(pkg),
     offeringId,
   };

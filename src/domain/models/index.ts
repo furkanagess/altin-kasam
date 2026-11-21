@@ -334,7 +334,13 @@ export type SubscriptionPackage = {
   priceString: string;
   /** Mağaza para biriminde; paketler arası tasarruf hesabı için. */
   price: number;
+  /** Paketin RevenueCat'teki türü ($rc_annual → annual); kart başlığı buradan gelir. */
   period: SubscriptionPeriod;
+  /**
+   * Mağazanın gerçekte faturaladığı dönem; yenileme satırı, açıklama ve tasarruf hesabı buna göre
+   * yazılır. Yoksa `period` ile aynıdır.
+   */
+  billingPeriod?: SubscriptionPeriod;
   /** Ör. "7 gün ücretsiz"; deneme yoksa boş. */
   trial?: string;
   /** RevenueCat offering kimliği; fiyat deneylerinde hangi grubun gösterildiğini ölçmek için. */

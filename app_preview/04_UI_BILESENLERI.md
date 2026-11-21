@@ -25,7 +25,7 @@ ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `Por
 | `HoldingListItem`, `GoalCard`, `GoalForm`, `PortfolioShareCard`, `VaultDropAnimation` | Kasam |
 | `PostCard`, `InsightCard`, `FilterSheet`, `InfoSheet` | Topluluk / bilgi sheet |
 | `WeeklyAnalysisCard`, `EconomicCalendarList`, `CalendarPremiumTeaser` | Analiz |
-| `PaywallHero`, `PaywallFeatureCarousel` | Paywall |
+| `PaywallHero`, `PaywallFeatureMarquee` | Paywall |
 | `OnboardingDemos` (~1000) | Onboarding hareketli demoları |
 | `TourOverlay` | Spotlight tur katmanı |
 | `AccountLinkSection` | Ayarlar > Hesap |
