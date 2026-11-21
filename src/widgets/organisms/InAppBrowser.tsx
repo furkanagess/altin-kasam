@@ -1,6 +1,6 @@
 import { makeStyles, useTheme } from '@/src/core/theme';
 import React, { useState } from 'react';
-import { View } from 'react-native';
+import { Platform, View } from 'react-native';
 import { WebView } from 'react-native-webview';
 
 type Props = { url: string };
@@ -23,7 +23,8 @@ export function InAppBrowser({ url }: Props) {
         style={styles.web}
         onLoadProgress={(e) => setProgress(e.nativeEvent.progress)}
         allowsBackForwardNavigationGestures
-        decelerationRate="normal"
+        // Yalnızca iOS: Android'de "normal" dizesi native'e çevrilmeden gider ve Double beklendiği için çöker.
+        decelerationRate={Platform.OS === 'ios' ? 'normal' : undefined}
         setSupportMultipleWindows={false}
         startInLoadingState={false}
         containerStyle={{ backgroundColor: colors.surface.canvas }}
