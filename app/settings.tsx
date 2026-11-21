@@ -163,6 +163,8 @@ export default function SettingsScreen() {
         restored ? 'Pro geri yüklendi' : 'Satın alım bulunamadı',
         restored ? 'Tüm Pro özellikler açıldı.' : 'Bu hesapta etkin bir Pro aboneliği yok.',
       );
+    } catch {
+      appAlert('Geri yüklenemedi', 'Mağazaya ulaşılamadı. Bağlantını kontrol edip tekrar dene.');
     } finally {
       setRestoring(false);
     }

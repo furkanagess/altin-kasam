@@ -134,7 +134,8 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
         'Ödemen alındı ancak Pro henüz etkinleşmedi. Birkaç saniye sonra "Satın alımları geri yükle"ye dokun.',
       );
     } catch (error) {
-      if (isCancellation(error)) return this.isPremium();
+      // Vazgeçilince durum sorulur; ağ hatası olursa kullanıcıya hata değil "satın alınmadı" döner.
+      if (isCancellation(error)) return this.isPremium().catch(() => false);
       throw error;
     }
   }
@@ -150,7 +151,9 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
   async trialEndsAt(): Promise<Date | null> {
     const entitlement = (await Purchases.getCustomerInfo()).entitlements.active[PREMIUM_ENTITLEMENT];
     if (!entitlement || entitlement.periodType !== 'TRIAL' || !entitlement.willRenew) return null;
-    return entitlement.expirationDate ? new Date(entitlement.expirationDate) : null;
+    const endsAt = entitlement.expirationDate ? new Date(entitlement.expirationDate) : null;
+    // Tarih okunamazsa hatırlatma kurulmaz (geçersiz tarih biçimlenirken RangeError fırlatır).
+    return endsAt && Number.isFinite(endsAt.getTime()) ? endsAt : null;
   }
 
   onPremiumChange(listener: (premium: boolean) => void): () => void {

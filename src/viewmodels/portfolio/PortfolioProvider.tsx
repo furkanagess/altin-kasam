@@ -35,26 +35,30 @@ export function PortfolioProvider({ children }: { children: React.ReactNode }) {
     return { USD: change('usd'), EUR: change('eur') };
   }, [ticker]);
 
-  const [state, setState] = useState<LoadState>('idle');
+  // İlk yükleme açılışta başlar; ayrı bir "idle" çizimi olmasın diye doğrudan "loading" ile başlanır.
+  const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [holdings, setHoldings] = useState<Holding[]>([]);
 
-  const refresh = useCallback(async () => {
-    setState((prev) => (prev === 'ready' ? 'ready' : 'loading'));
-    try {
-      const list = await portfolioRepository.listHoldings();
-      setHoldings(list);
-      setError(null);
-      setState('ready');
-    } catch (e) {
-      setError(e instanceof Error ? e.message : 'Kasan yüklenemedi');
-      setState('error');
-    }
+  // Durum yalnızca yanıt gelince (callback içinde) güncellenir; efektten senkron setState yapılmaz.
+  const onLoaded = useCallback((list: Holding[]) => {
+    setHoldings(list);
+    setError(null);
+    setState('ready');
+  }, []);
+  const onFailed = useCallback((e: unknown) => {
+    setError(e instanceof Error ? e.message : 'Kasan yüklenemedi');
+    setState('error');
   }, []);
 
+  const refresh = useCallback(async () => {
+    setState((prev) => (prev === 'ready' ? 'ready' : 'loading'));
+    await portfolioRepository.listHoldings().then(onLoaded, onFailed);
+  }, [onLoaded, onFailed]);
+
   useEffect(() => {
-    void refresh();
-  }, [refresh]);
+    void portfolioRepository.listHoldings().then(onLoaded, onFailed);
+  }, [onLoaded, onFailed]);
 
   // Canlı fiyat gelince mevcut holdingler yeniden değerlenir (listeyi tekrar çekmeden).
   const snapshot = useMemo<PortfolioSnapshot | null>(

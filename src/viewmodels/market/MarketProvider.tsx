@@ -157,7 +157,8 @@ function isStale(
 }
 
 export function MarketProvider({ children }: { children: React.ReactNode }) {
-  const [state, setState] = useState<LoadState>('idle');
+  // İlk yükleme açılışta başlar; ayrı bir "idle" çizimi olmasın diye doğrudan "loading" ile başlanır.
+  const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
   const [requestedTimeframe, setTimeframe] = useState<Timeframe>('1D');
@@ -327,20 +328,27 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   const setBrentCurrency = setOunceCurrency;
 
+  // Durum yalnızca yanıt gelince (callback içinde) güncellenir; efektten senkron setState yapılmaz.
+  const onSnapshot = useCallback((next: MarketSnapshot) => {
+    if (!mounted.current) return;
+    setSnapshot(next);
+    setError(null);
+    setState('ready');
+  }, []);
+  const onSnapshotFailed = useCallback((e: unknown) => {
+    if (!mounted.current) return;
+    setError(userMessageForError(e, 'Piyasa verisi şu an alınamadı. Biraz sonra tekrar dene.'));
+    setState('error');
+  }, []);
+  const fetchSnapshot = useCallback(
+    () => marketRepository.getSnapshot().then(onSnapshot, onSnapshotFailed),
+    [onSnapshot, onSnapshotFailed],
+  );
+
   const refresh = useCallback(async () => {
     setState((prev) => (prev === 'ready' ? 'ready' : 'loading'));
-    try {
-      const next = await marketRepository.getSnapshot();
-      if (!mounted.current) return;
-      setSnapshot(next);
-      setError(null);
-      setState('ready');
-    } catch (e) {
-      if (!mounted.current) return;
-      setError(userMessageForError(e, 'Piyasa verisi şu an alınamadı. Biraz sonra tekrar dene.'));
-      setState('error');
-    }
-  }, []);
+    await fetchSnapshot();
+  }, [fetchSnapshot]);
 
   const loadCharts = useCallback(
     async (tf: Timeframe, chartCurrency: Currency, chartUnit: ChartUnit, brentCcy: Currency, force = true) => {
@@ -388,7 +396,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     mounted.current = true;
-    void refresh();
+    void fetchSnapshot();
     // Arka planda istek atılmaz; ön plana dönüşte ilk tikte güncellenir. Piyasa kapalıyken (hafta
     // sonu) fiyat değişmediği için aralık uzar; açılışta kısalır.
     let timer: ReturnType<typeof setTimeout>;
@@ -408,7 +416,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
       mounted.current = false;
       clearTimeout(timer);
     };
-  }, [refresh]);
+  }, [refresh, fetchSnapshot]);
 
   // Seriler periyot/para birimi değişince ve seyrek aralıkla çekilir; fiyat tikleri yalnızca son
   // noktayı (`livePrice`) günceller.

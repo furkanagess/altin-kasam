@@ -14,6 +14,7 @@ import { useBreakpoint } from '@/src/core/theme/web';
 import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
 import { crashDatasource } from '@/src/data/datasources/crashDatasource';
 import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
+import { trackUnhandledRejections } from '@/src/core/crash/trackUnhandledRejections';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
@@ -44,11 +45,12 @@ export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
+trackUnhandledRejections();
 
 export default function RootLayout() {
   useEffect(() => {
-    SplashScreen.hideAsync();
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   return (

@@ -1,4 +1,5 @@
 import type { SubscriptionPackage } from '@/src/domain/models';
+import { crashDatasource } from '@/src/data/datasources/crashDatasource';
 import { Platform } from 'react-native';
 import { createRevenueCat } from '@/src/data/datasources/revenueCatFactory';
 
@@ -85,6 +86,16 @@ export class PreviewPurchasesDatasource implements IPurchasesDatasource {
   }
 }
 
+/**
+ * Depo modül yüklenirken oluşturulur; SDK kurulumu burada senkron hata verirse (eksik native modül,
+ * bozuk anahtar) uygulama hiç açılmazdı. Kurulamazsa satın alma kapalı modda devam edilir.
+ */
 export function createPurchasesDatasource(): IPurchasesDatasource {
-  return API_KEY ? createRevenueCat(API_KEY) : new PreviewPurchasesDatasource();
+  if (!API_KEY) return new PreviewPurchasesDatasource();
+  try {
+    return createRevenueCat(API_KEY);
+  } catch (e) {
+    crashDatasource.recordError(e, 'purchases_configure');
+    return new PreviewPurchasesDatasource();
+  }
 }

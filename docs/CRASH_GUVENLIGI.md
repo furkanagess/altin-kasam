@@ -43,6 +43,21 @@ Bu yüzden öncelik sırası: native crash > fatal JS > hata ekranı > sessiz ba
 | 11 | `app/_layout.tsx` (bildirim açılışı) | `router.push` navigator hazır olmadan ya da geçersiz yolla çağrılırsa native olay dinleyicisi içinde senkron hata fırlatabiliyordu. | `try/catch`; hata Crashlytics'e gidiyor. | ✅ |
 | 12 | `src/viewmodels/tour/TourProvider.tsx` | `getStatus()` için catch yoktu. | Hata olursa tur "görülmüş" sayılıyor; kullanıcının önüne bozuk tur çıkmıyor. | ✅ |
 
+### İkinci tur: satın alma, hesap, görünürlük
+
+| # | Yer | Sorun | Düzeltme | Durum |
+|---|---|---|---|---|
+| 15 | `src/data/datasources/purchasesDatasource.ts` | `Purchases.configure` abonelik deposu modül yüklenirken çalışıyor. Burada senkron hata olursa (eksik native modül, bozuk anahtar) uygulama **hiç açılmaz**. | Kurulum `try` içinde; başarısız olursa satın alma kapalı modda devam ediliyor ve hata raporlanıyor. | ✅ |
+| 16 | `revenueCatPurchasesDatasource.ts` (`purchase`) | Kullanıcı ödemeden vazgeçince durum yeniden soruluyor. Bu sırada ağ hatası olursa kullanıcı "vazgeçti" yerine hata mesajı görüyordu. | Vazgeçme yolunda hata `false` döndürüyor. | ✅ |
+| 17 | `revenueCatPurchasesDatasource.ts` (`trialEndsAt`) | Mağazadan bozuk bir bitiş tarihi gelirse deneme hatırlatması biçimlenirken `RangeError` fırlatıyordu. | Geçersiz tarihte hatırlatma kurulmuyor. | ✅ |
+| 18 | `app/settings.tsx` (Satın alımları geri yükle) | Hata yakalanmıyordu; mağazaya ulaşılamazsa buton hiçbir tepki vermiyordu. | Hata mesajı gösteriliyor. | ✅ |
+| 19 | `AccountLinkSection.tsx` (Bağlantıyı kes) | Hata yakalanmıyordu. | Hata mesajı gösteriliyor. | ✅ |
+| 20 | `src/core/crash/trackUnhandledRejections.ts` | **Release'de yakalanmamış Promise retleri hiç raporlanmıyordu.** Hermes'te RN rejection tracker'ı sadece `__DEV__`'de kuruyor. Crashlytics'in tracker'ı ise sadece `promise` polyfill'ini yamıyor, Hermes'in yerleşik Promise'ine dokunmuyor. | Release'de Hermes tracker'ı kuruluyor; retler Crashlytics'e çökmeyen hata (`unhandled_rejection`) olarak gidiyor. Oturum başına en fazla 25 farklı hata raporlanıyor. | ✅ |
+| 21 | `app/_layout.tsx` | `SplashScreen.preventAutoHideAsync()` ve `hideAsync()` retleri yakalanmıyordu. | `.catch` eklendi. | ✅ |
+| 22 | `MarketProvider`, `PortfolioProvider` | Lint hatası (`set-state-in-effect`): ilk yükleme efektten senkron `setState` yapıyordu. Crash değil ama gereksiz ek render demek. | İlk durum doğrudan `loading`; sonuç `.then` callback'inde yazılıyor. Lint artık 0 hata. | ✅ |
+
+Kontrol edilip sağlam bulunanlar: paywall satın alma ve geri yükleme (`try/catch` + mesaj), paket yükleme, Google ve Apple giriş (vazgeçme ve Play Hizmetleri yok durumları ele alınmış), hesap silme, hesap yedeği JSON ayrıştırma.
+
 ### JS'ten önlenemeyenler
 
 | # | Durum | Not |

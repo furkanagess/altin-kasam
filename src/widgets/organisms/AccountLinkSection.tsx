@@ -122,6 +122,8 @@ export function AccountLinkSection() {
             setBusy('signOut');
             try {
               await signOut();
+            } catch (error) {
+              appAlert('Bağlantı kesilemedi', errorMessage(error));
             } finally {
               setBusy(null);
             }
