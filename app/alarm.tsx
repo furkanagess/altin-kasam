@@ -1,4 +1,5 @@
 import { STORE_LINKS } from '@/src/core/constants/stores';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { appAlert } from '@/src/core/dialog/appAlert';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
@@ -33,7 +34,7 @@ import { Screen } from '@/src/widgets/atoms/Screen';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 type Direction = PriceAlarm['direction'];
 
@@ -598,10 +599,10 @@ export default function AlarmScreen() {
             alarmı telefonundaki Altın Kasam uygulamasında kur.
           </AppText>
           <View style={styles.webNoteLinks}>
-            <AppText variant="caption" tone="gold" onPress={() => void Linking.openURL(STORE_LINKS.ios)}>
+            <AppText variant="caption" tone="gold" onPress={() => void openUrlSafely(STORE_LINKS.ios)}>
               App Store
             </AppText>
-            <AppText variant="caption" tone="gold" onPress={() => void Linking.openURL(STORE_LINKS.android)}>
+            <AppText variant="caption" tone="gold" onPress={() => void openUrlSafely(STORE_LINKS.android)}>
               Google Play
             </AppText>
           </View>

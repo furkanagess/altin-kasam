@@ -35,11 +35,19 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
 
   useEffect(() => {
     let alive = true;
-    void tourRepository.getStatus().then((value) => {
-      if (!alive) return;
-      setStatus(value);
-      setStatusLoaded(true);
-    });
+    tourRepository
+      .getStatus()
+      .then((value) => {
+        if (!alive) return;
+        setStatus(value);
+        setStatusLoaded(true);
+      })
+      .catch(() => {
+        // Durum okunamazsa tur görülmüş sayılır; kullanıcının önüne yarım bir tur çıkmaz.
+        if (!alive) return;
+        setStatus('done');
+        setStatusLoaded(true);
+      });
     return () => {
       alive = false;
     };

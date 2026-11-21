@@ -1,4 +1,5 @@
 import { APP_LANDING_URL } from '@/src/core/constants/stores';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { getGoldAsset } from '@/src/core/constants/goldAssets';
 import type { Currency } from '@/src/core/constants/app';
 import {
@@ -22,7 +23,7 @@ import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
 import React from 'react';
-import { Linking, Platform, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
 
 const ROW_ICON_WIDTH = 36;
 
@@ -169,7 +170,7 @@ export default function HomeWidgetScreen() {
       {Platform.OS === 'web' ? (
         <AppText tone="secondary" style={styles.center}>
           Widget telefonunun ana ekranında çalışır; kurmak için{' '}
-          <AppText tone="gold" onPress={() => void Linking.openURL(APP_LANDING_URL)}>
+          <AppText tone="gold" onPress={() => void openUrlSafely(APP_LANDING_URL)}>
             uygulamayı telefonuna indir
           </AppText>
           .

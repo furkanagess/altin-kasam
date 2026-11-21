@@ -1,4 +1,5 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
+import { crashDatasource } from '@/src/data/datasources/crashDatasource';
 
 type ChangeListener = (key: string) => void;
 const listeners = new Set<ChangeListener>();
@@ -21,8 +22,19 @@ function emit(key: string) {
   }
 }
 
+/**
+ * Okuma hiç reddetmez: Android'de 2 MB'ı aşan satır ("Row too big to fit into CursorWindow") ya da
+ * disk hatası `null` döner ve raporlanır; çağıran provider'lar yükleniyor durumunda takılı kalmaz.
+ * Yazma hataları çağırana iletilir (kullanıcı kaydın başarısız olduğunu görmeli).
+ */
 export async function storageGet<T>(key: string): Promise<T | null> {
-  const raw = await AsyncStorage.getItem(key);
+  let raw: string | null;
+  try {
+    raw = await AsyncStorage.getItem(key);
+  } catch (e) {
+    crashDatasource.recordError(e, `storage_read:${key}`);
+    return null;
+  }
   if (!raw) return null;
   try {
     return JSON.parse(raw) as T;

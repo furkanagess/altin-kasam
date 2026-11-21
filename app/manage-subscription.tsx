@@ -1,3 +1,5 @@
+import { appAlert } from '@/src/core/dialog/appAlert';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { makeStyles, paddings, radii } from '@/src/core/theme';
 import { analyticsDatasource, type CancelReason } from '@/src/data/datasources/analyticsDatasource';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
@@ -6,7 +8,13 @@ import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
-import { Linking, Pressable, StyleSheet, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, View } from 'react-native';
+
+/** Mağazanın genel abonelik yönetimi sayfası (RevenueCat adresi yoksa). */
+const STORE_SUBSCRIPTIONS_URL =
+  Platform.OS === 'ios'
+    ? 'https://apps.apple.com/account/subscriptions'
+    : 'https://play.google.com/store/account/subscriptions?package=com.furkanages.altinkasam';
 
 const REASONS: { id: CancelReason; label: string }[] = [
   { id: 'price', label: 'Fiyatı yüksek buluyorum' },
@@ -32,9 +40,18 @@ export default function ManageSubscriptionScreen() {
     setBusy(true);
     try {
       analyticsDatasource.track({ name: 'subscription_manage_opened', reason: reason ?? 'skipped' });
-      const url = await managementUrl();
-      if (url) await Linking.openURL(url);
-      router.back();
+      // RevenueCat adresi alınamazsa mağazanın genel abonelik sayfası açılır.
+      const url = (await managementUrl().catch(() => null)) || STORE_SUBSCRIPTIONS_URL;
+      if (await openUrlSafely(url, { silent: true })) {
+        router.back();
+      } else {
+        appAlert(
+          'Mağaza açılamadı',
+          Platform.OS === 'ios'
+            ? 'Ayarlar > Apple Kimliği > Abonelikler bölümünden aboneliğini yönetebilirsin.'
+            : 'Google Play > Profil > Ödemeler ve abonelikler bölümünden aboneliğini yönetebilirsin.',
+        );
+      }
     } finally {
       setBusy(false);
     }

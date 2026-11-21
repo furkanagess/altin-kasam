@@ -1,4 +1,5 @@
 import { WebAdLayout } from '@/src/widgets/molecules/WebAdLayout';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { APP_LANDING_URL } from '@/src/core/constants/stores';
 import { useBreakpoint } from '@/src/core/theme/web';
 import { appAlert } from '@/src/core/dialog/appAlert';
@@ -19,7 +20,7 @@ import { router } from 'expo-router';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, Switch, Text, View } from 'react-native';
 
 const IS_WEB = Platform.OS === 'web';
 
@@ -223,7 +224,7 @@ export default function SettingsScreen() {
             <SettingsRow
               title="Uygulamayı indir"
               detail="Alarmlar, widget ve bildirimler telefonda da çalışsın"
-              onPress={() => void Linking.openURL(APP_LANDING_URL)}
+              onPress={() => void openUrlSafely(APP_LANDING_URL)}
             />
             <View style={styles.divider} />
           </>

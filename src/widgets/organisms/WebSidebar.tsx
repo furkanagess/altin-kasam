@@ -1,4 +1,5 @@
 import { STORE_LINKS } from '@/src/core/constants/stores';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { webLayout } from '@/src/core/theme/web';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
@@ -6,7 +7,7 @@ import { AppText } from '@/src/widgets/atoms/AppText';
 import { TabIcon, type TabIconName } from '@/src/widgets/atoms/TabIcon';
 import { router, usePathname, type Href } from 'expo-router';
 import React, { type ReactNode } from 'react';
-import { Image, Linking, Pressable, ScrollView, StyleSheet, View } from 'react-native';
+import { Image, Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import Svg, { Circle, Path, Rect } from 'react-native-svg';
 
 type Props = {
@@ -166,7 +167,7 @@ export function WebSidebar({ collapsed }: Props) {
           </AppText>
           <View style={styles.stores}>
             <Pressable
-              onPress={() => void Linking.openURL(STORE_LINKS.ios)}
+              onPress={() => void openUrlSafely(STORE_LINKS.ios)}
               accessibilityRole="link"
               style={styles.store}
             >
@@ -175,7 +176,7 @@ export function WebSidebar({ collapsed }: Props) {
               </AppText>
             </Pressable>
             <Pressable
-              onPress={() => void Linking.openURL(STORE_LINKS.android)}
+              onPress={() => void openUrlSafely(STORE_LINKS.android)}
               accessibilityRole="link"
               style={styles.store}
             >

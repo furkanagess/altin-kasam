@@ -49,6 +49,10 @@ const wait = (ms: number, timers: ReturnType<typeof setTimeout>[]) =>
 
 function roundedRect(x: number, y: number, w: number, h: number, radius: number) {
   'worklet';
+  // Animasyonun ara değerleri dahil, sonlu olmayan sayı path'e girmez (Android'de native çökme).
+  if (!Number.isFinite(x) || !Number.isFinite(y) || !Number.isFinite(w) || !Number.isFinite(h) || w <= 0 || h <= 0) {
+    return '';
+  }
   const r = Math.max(0, Math.min(radius, w / 2, h / 2));
   return (
     `M${x + r} ${y}H${x + w - r}A${r} ${r} 0 0 1 ${x + w} ${y + r}V${y + h - r}A${r} ${r} 0 0 1 ${x + w - r} ${y + h}` +
@@ -88,7 +92,14 @@ export function TourOverlay() {
   const pulse = useSharedValue(0);
   const cardY = useSharedValue(height / 2);
 
-  const hole = rect
+  // Ölçüm geçersizse (NaN) delik hiç açılmaz; bozuk sayı SVG path'ine girerse Android'de native çöker.
+  const rectValid =
+    rect != null &&
+    Number.isFinite(rect.x) &&
+    Number.isFinite(rect.y) &&
+    Number.isFinite(rect.width) &&
+    Number.isFinite(rect.height);
+  const hole = rect && rectValid
     ? {
         x: Math.max(rect.x - HOLE_PADDING, 4),
         y: Math.max(rect.y - HOLE_PADDING, 4),

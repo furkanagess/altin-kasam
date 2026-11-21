@@ -45,6 +45,7 @@ Kök: `app/_layout.tsx` → `GestureHandlerRootView` → `ThemeProvider` → `Ap
 - Stil: `makeStyles((colors) => ({ … }))` + `useTheme().colors`; sabit renk yok (açık/koyu tema anlık değişir).
 - Metin için `AppText` (variant/tone), buton için `AppButton`, ekran sarmalayıcı `Screen` atomu.
 - Uyarı/onay: `src/core/dialog/appAlert.ts` (web'de `DialogHost.web.tsx` çizer, `window.confirm` kullanılmaz).
+- Dış bağlantı: `src/core/linking/openUrlSafely.ts` (`void Linking.openURL` yazılmaz). Crash güvenliği kuralları: `docs/CRASH_GUVENLIGI.md`.
 - Kalıcı veri: `src/core/storage/storage.ts` (`storageGet/Set`), anahtarlar `altin_kasam_*_v1` biçiminde.
 - Pro kontrolü: `useSubscription().isPremium`, sayaçlı özelliklerde `useProGate(feature)`; sınırlar `src/core/constants/premium.ts`.
 - Platforma özel dosya: `X.web.tsx`, `X.ios.tsx`, `X.android.tsx`. Web dalları `Platform.OS === 'web'` ve `useBreakpoint()`.

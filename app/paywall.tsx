@@ -1,4 +1,5 @@
 import { useWindowSize } from '@/src/core/hooks/useWindowSize';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { STORE_LINKS } from '@/src/core/constants/stores';
 import {
   LEGAL_LINKS,
@@ -17,7 +18,7 @@ import { PaywallFeatureMarquee } from '@/src/widgets/organisms/PaywallFeatureMar
 import { PaywallHero } from '@/src/widgets/organisms/PaywallHero';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -380,13 +381,13 @@ export default function PaywallScreen() {
                   label="App Store"
                   variant="secondary"
                   style={styles.storeButton}
-                  onPress={() => void Linking.openURL(STORE_LINKS.ios)}
+                  onPress={() => void openUrlSafely(STORE_LINKS.ios)}
                 />
                 <AppButton
                   label="Google Play"
                   variant="secondary"
                   style={styles.storeButton}
-                  onPress={() => void Linking.openURL(STORE_LINKS.android)}
+                  onPress={() => void openUrlSafely(STORE_LINKS.android)}
                 />
               </View>
             ) : null}
@@ -438,7 +439,7 @@ export default function PaywallScreen() {
             variant="caption"
             tone="gold"
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(LEGAL_LINKS.terms)}
+            onPress={() => void openUrlSafely(LEGAL_LINKS.terms)}
           >
             Kullanım Koşulları (EULA)
           </AppText>
@@ -447,7 +448,7 @@ export default function PaywallScreen() {
             variant="caption"
             tone="gold"
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(LEGAL_LINKS.privacy)}
+            onPress={() => void openUrlSafely(LEGAL_LINKS.privacy)}
           >
             Gizlilik Politikası
           </AppText>

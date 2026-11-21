@@ -39,6 +39,13 @@ const dateFormatter = new Intl.DateTimeFormat('tr-TR', {
   year: 'numeric',
 });
 
+/** Geçersiz zaman damgasında `Intl` RangeError fırlatır; render içinde ekranı düşürmesin diye "—" döner. */
+const EMPTY_DATE = '—';
+export function formatDateSafe(formatter: Intl.DateTimeFormat, value: number | Date): string {
+  const t = typeof value === 'number' ? value : value.getTime();
+  return Number.isFinite(t) ? formatter.format(t) : EMPTY_DATE;
+}
+
 export function formatTRY(value: number): string {
   return tryFormatter.format(value);
 }
@@ -54,7 +61,7 @@ export function formatSignedMoney(value: number, currency: Currency): string {
 const monthYearFormatter = new Intl.DateTimeFormat('tr-TR', { month: 'long', year: 'numeric' });
 
 export function formatMonthYear(timestamp: number): string {
-  return monthYearFormatter.format(timestamp);
+  return formatDateSafe(monthYearFormatter, timestamp);
 }
 
 const gramFormatter = new Intl.NumberFormat('tr-TR', { maximumFractionDigits: 2 });
@@ -101,7 +108,7 @@ export function numberToInput(value: number, maxDecimals = 2, minDecimals = 0): 
 export const parseGramsTr = parseDecimalTr;
 
 export function formatChartDate(timestamp: number, withTime: boolean): string {
-  return (withTime ? dateTimeFormatter : dateFormatter).format(timestamp);
+  return formatDateSafe(withTime ? dateTimeFormatter : dateFormatter, timestamp);
 }
 
 const axisFormatters = {
@@ -112,7 +119,7 @@ const axisFormatters = {
 
 /** Grafik ekseni için kısa etiket: "14:00", "4 Kas", "Kas 26". */
 export function formatAxisTick(timestamp: number, granularity: keyof typeof axisFormatters): string {
-  return axisFormatters[granularity].format(timestamp);
+  return formatDateSafe(axisFormatters[granularity], timestamp);
 }
 
 export function formatNumber(value: number): string {
@@ -130,6 +137,7 @@ const dayMonthYearFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric',
 export function formatWeekRange(weekStart: string): string {
   const start = new Date(`${weekStart}T12:00:00`);
   const end = new Date(start.getTime() + 6 * 24 * 60 * 60 * 1000);
+  if (!Number.isFinite(start.getTime())) return EMPTY_DATE;
   if (start.getMonth() === end.getMonth()) {
     return `${start.getDate()}–${dayMonthYearFormatter.format(end)}`;
   }
@@ -141,11 +149,13 @@ export function formatAgeTr(timestamp: number, now = Date.now()): string {
   const seconds = Math.max(0, Math.round((now - timestamp) / 1000));
   if (seconds < 5) return 'az önce';
   if (seconds < 60) return `${seconds} sn önce`;
+  if (!Number.isFinite(timestamp)) return EMPTY_DATE;
   return formatRelativeTr(new Date(timestamp).toISOString());
 }
 
 export function formatRelativeTr(iso: string): string {
   const diff = Date.now() - new Date(iso).getTime();
+  if (!Number.isFinite(diff)) return EMPTY_DATE;
   const mins = Math.floor(diff / 60_000);
   if (mins < 1) return 'az önce';
   if (mins < 60) return `${mins} dk önce`;
@@ -159,5 +169,5 @@ const clockFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minut
 
 /** Fiyatın geliş saati: "16:45:22". */
 export function formatClockTime(timestamp: number): string {
-  return clockFormatter.format(timestamp);
+  return formatDateSafe(clockFormatter, timestamp);
 }

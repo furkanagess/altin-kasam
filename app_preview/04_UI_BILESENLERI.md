@@ -32,6 +32,7 @@ ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `Por
 | `NetworkBanner` | Bağlantı yok şeridi |
 | `DialogHost` (+`.web.tsx`) | `appAlert` diyalogları |
 | `InAppBrowser` (+`.web.tsx`) | `reader` ekranı |
+| `AppErrorScreen` | Render hatası ekranı; kök ve `(tabs)` `ErrorBoundary` |
 | `WebSidebar`, `WebModalFrame` | Geniş web kabuğu |
 
 ## Tema (`src/core/theme/`)

@@ -3,7 +3,8 @@ import { useBreakpoint } from '@/src/core/theme/web';
 import { useGoal } from '@/src/viewmodels/goal/GoalProvider';
 import { TabIcon } from '@/src/widgets/atoms/TabIcon';
 import { HeaderActions } from '@/src/widgets/molecules/HeaderActions';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, type ErrorBoundaryProps } from 'expo-router';
+import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import React from 'react';
 import { Platform, Text, View } from 'react-native';
 import { PriceTimestamp } from '@/src/widgets/molecules/PriceTimestamp';
@@ -21,6 +22,11 @@ function TabLabel({ title, focused }: { title: string; focused: boolean }) {
       {title}
     </Text>
   );
+}
+
+/** Sekmelerdeki render hatası yalnızca sekme alanını hata ekranına çevirir; uygulama kabuğu ayakta kalır. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <AppErrorScreen {...props} scope="tabs" />;
 }
 
 export default function TabLayout() {

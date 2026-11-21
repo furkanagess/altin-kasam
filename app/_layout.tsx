@@ -13,13 +13,13 @@ import { WebSidebar } from '@/src/widgets/organisms/WebSidebar';
 import { useBreakpoint } from '@/src/core/theme/web';
 import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
 import { crashDatasource } from '@/src/data/datasources/crashDatasource';
+import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import {
   DarkTheme,
-  ErrorBoundary as RouterErrorBoundary,
   type ErrorBoundaryProps,
   DefaultTheme,
   router,
@@ -35,10 +35,9 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-/** Ekran çizilirken oluşan hata çökme yerine hata ekranına düşer; Crashlytics'e ayrıca bildirilir. */
+/** Ekran çizilirken oluşan hata çökme yerine Türkçe hata ekranına düşer; Crashlytics'e ayrıca bildirilir. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
-  useEffect(() => crashDatasource.recordError(props.error, 'render'), [props.error]);
-  return <RouterErrorBoundary {...props} />;
+  return <AppErrorScreen {...props} scope="root" />;
 }
 
 export const unstable_settings = {
@@ -136,7 +135,12 @@ function RootNavigator() {
           name: 'notification_opened',
           kind: params.get('src') ?? (params.get('moment') ? 'alarm' : route || '/'),
         });
-        router.push((route || '/') as Href);
+        try {
+          router.push((route || '/') as Href);
+        } catch (e) {
+          // Gezinti hazır değilse ya da yol artık yoksa bildirim yalnızca uygulamayı açar.
+          crashDatasource.recordError(e, 'notification_open');
+        }
         if (params.get('moment') === 'alarm_triggered') {
           void reachRef.current('alarm_triggered', 1200);
         }
