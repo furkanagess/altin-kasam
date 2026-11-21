@@ -28,7 +28,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.furkanages.altinkasam",
-      "versionCode": 5,
+      "versionCode": 6,
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
         {
@@ -162,6 +162,7 @@
       ],
       "./plugins/withAndroidReleaseSigning",
       "./plugins/withAppDisplayName",
+      "./plugins/withOptionalHardwareFeatures",
       "expo-sharing",
       "expo-apple-authentication",
       "expo-secure-store"
