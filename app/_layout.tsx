@@ -18,7 +18,10 @@ import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import { trackUnhandledRejections } from '@/src/core/crash/trackUnhandledRejections';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
+import { dailyBriefRepository } from '@/src/data/repositories/dailyBriefRepository';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
+import { weeklyAnalysisAlertRepository } from '@/src/data/repositories/weeklyAnalysisAlertRepository';
+import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import {
   DarkTheme,
@@ -121,6 +124,15 @@ function RootNavigator() {
   useEffect(() => {
     void weeklySummaryRepository.sync(hasHoldings);
   }, [hasHoldings]);
+  // Günlük altın açılış/kapanış bildirimi (sunucudan push): token açılışta kaydedilir/yenilenir.
+  useEffect(() => {
+    void dailyBriefRepository.sync();
+  }, []);
+  // Yeni haftalık analiz bildirimi (Pro): Pro başlayınca kaydolur, bitince abonelik silinir.
+  const { isPremium } = useSubscription();
+  useEffect(() => {
+    void weeklyAnalysisAlertRepository.sync(isPremium);
+  }, [isPremium]);
 
   // Dinleyici bir kez kurulur: yeniden kurulursa son bildirim tekrar işlenip ekran yeniden açılır.
   const { reach } = useValueMoments();
@@ -259,8 +271,14 @@ function RootNavigator() {
               name="sources"
               options={{ title: 'Haber kaynakları', presentation: 'card' }}
             />
+            <Stack.Screen name="reels" options={{ title: 'Tüm reels özetleri', presentation: 'card' }} />
+            <Stack.Screen
+              name="reel/[id]"
+              options={{ title: 'Altın Kasam’dan', presentation: 'card' }}
+            />
             <Stack.Screen name="data-sources" options={{ title: 'Veri kaynakları', presentation: 'card' }} />
             <Stack.Screen name="support" options={{ title: 'Destek', presentation: 'card' }} />
+            <Stack.Screen name="redeem" options={{ title: 'Hediye kodu', presentation: 'card' }} />
             <Stack.Screen
               name="share-vault"
               options={{ title: 'Kasamı paylaş', presentation: 'card' }}

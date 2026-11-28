@@ -22,6 +22,10 @@ export interface IPurchasesDatasource {
   identify(userId: string): Promise<boolean>;
   /** Hesap bağlantısı kesilince anonim kullanıcıya döner. */
   reset(): Promise<void>;
+  /** RevenueCat kullanıcı kimliği (hediye kodu bu kimliğe tanımlanır); yapılandırılmadıysa null. */
+  appUserId(): Promise<string | null>;
+  /** Önbelleği atlayıp Pro durumunu sunucudan yeniden okur (ör. hediye kodu sonrası). */
+  refresh(): Promise<boolean>;
 }
 
 /**
@@ -79,6 +83,14 @@ export class PreviewPurchasesDatasource implements IPurchasesDatasource {
   }
 
   async reset(): Promise<void> {}
+
+  async appUserId(): Promise<string | null> {
+    return null;
+  }
+
+  async refresh(): Promise<boolean> {
+    return this.premium;
+  }
 
   simulate(premium: boolean) {
     this.premium = premium;

@@ -2,6 +2,8 @@ import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource'
 import type { PaywallReason } from '@/src/core/constants/premium';
 import { storageGet, storageSet } from '@/src/core/storage/storage';
 import { subscriptionRepository } from '@/src/data/repositories/subscriptionRepository';
+import { promoCodeRepository } from '@/src/data/repositories/promoCodeRepository';
+import type { RedeemResult } from '@/src/data/datasources/promoCodeDatasource';
 import { syncTrialReminder } from '@/src/data/repositories/trialReminderRepository';
 import type { SubscriptionPackage } from '@/src/domain/models';
 import { router } from 'expo-router';
@@ -27,6 +29,8 @@ type SubscriptionContextValue = {
   managementUrl: () => Promise<string | null>;
   openPaywall: (reason?: PaywallReason) => void;
   simulatePremium: (premium: boolean) => void;
+  /** Hediye kodunu kullanır; başarılıysa Pro durumu RevenueCat'ten yenilenir. */
+  redeemCode: (code: string) => Promise<RedeemResult>;
 };
 
 /** Son bilinen premium durumu; çevrimdışı ya da yavaş açılışta ücretsiz moda düşmemek için. */
@@ -118,6 +122,22 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
     subscriptionRepository.simulatePremium(premium);
   }, []);
 
+  const redeemCode = useCallback(async (code: string) => {
+    const result = await promoCodeRepository.redeem(code);
+    if (result.ok) {
+      analyticsDatasource.track({ name: 'promo_redeemed', months: result.months, days: result.days });
+      // Sunucu Pro'yu verdi; önbellek eski kalsa bile kullanıcı hemen Pro görür, sonra gerçek değer okunur.
+      setPremium(true);
+      void subscriptionRepository
+        .refresh()
+        .then((premium) => {
+          if (premium) setPremium(true);
+        })
+        .catch(() => {});
+    }
+    return result;
+  }, [setPremium]);
+
   const value = useMemo(
     () => ({
       isPremium,
@@ -131,6 +151,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       managementUrl,
       openPaywall,
       simulatePremium,
+      redeemCode,
     }),
     [
       isPremium,
@@ -142,6 +163,7 @@ export function SubscriptionProvider({ children }: { children: React.ReactNode }
       managementUrl,
       openPaywall,
       simulatePremium,
+      redeemCode,
     ],
   );
 

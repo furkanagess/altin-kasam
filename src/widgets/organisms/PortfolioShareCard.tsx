@@ -1,9 +1,9 @@
 import { APP_NAME } from '@/src/core/constants/app';
 import { formatAssetQuantity } from '@/src/core/constants/portfolioAssets';
-import { darkColors } from '@/src/core/theme';
+import { useTheme, type AppColors, type ColorScheme } from '@/src/core/theme';
 import type { PortfolioBreakdown, PortfolioSnapshot } from '@/src/domain/models';
 import { formatMoney, formatPercent, formatSignedMoney } from '@/src/utils/format';
-import React, { useState } from 'react';
+import React, { useMemo, useState } from 'react';
 import { Image, StyleSheet, Text, View } from 'react-native';
 
 export const PORTFOLIO_GROUP_COLORS: Record<string, string> = {
@@ -15,17 +15,7 @@ export const PORTFOLIO_GROUP_COLORS: Record<string, string> = {
 };
 
 const MAX_POSITIONS = 5;
-/**
- * Görselin altındaki indirme adresi: landing sayfası iki mağazaya da yönlendirir. Her paylaşım
- * yeni kullanıcı getirebilsin diye her zaman gösterilir.
- */
-const STORE_URL = process.env.EXPO_PUBLIC_STORE_URL || 'altin-kasam.web.app';
 const APP_ICON = require('@/assets/images/icon.png');
-/** Görsel her temada aynı çıksın diye koyu palet sabit kullanılır (useTheme yok). */
-const c = darkColors;
-const GOLD = c.brand.gold;
-const BACKGROUND = '#12151B';
-const RULE = 'rgba(212, 166, 79, 0.3)';
 const dateFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'long', year: 'numeric' });
 
 type Props = {
@@ -35,11 +25,25 @@ type Props = {
   showAmounts: boolean;
 };
 
-const tone = (value: number) => (value >= 0 ? c.signal.up : c.signal.down);
+/**
+ * Görsel, kullanıcının uygulamada seçtiği temayla aynı renklerde çıkar. Koyu temada zemin biraz daha
+ * derin, kâr/zarar renkleri koyu zeminde okunan açık tonlar; açık temada krem zemin ve koyu tonlar.
+ */
+function palette(c: AppColors, scheme: ColorScheme) {
+  const dark = scheme === 'dark';
+  return {
+    c,
+    gold: c.brand.gold,
+    background: dark ? '#12151B' : c.surface.elevated,
+    rule: dark ? 'rgba(212, 166, 79, 0.3)' : 'rgba(184, 137, 59, 0.3)',
+    up: dark ? c.signal.up : c.semantic.up,
+    down: dark ? c.signal.down : c.semantic.down,
+  };
+}
 
 /** Uygulama ikonu: sol üstteki marka işareti. */
 function AppIconMark() {
-  return <Image source={APP_ICON} style={styles.icon} accessibilityIgnoresInvertColors />;
+  return <Image source={APP_ICON} style={iconStyle} accessibilityIgnoresInvertColors />;
 }
 
 /**
@@ -47,6 +51,10 @@ function AppIconMark() {
  * iç içe kutu (container) ve kutucuk kullanılmaz; yalnızca dış çerçevenin köşeleri yuvarlaktır.
  */
 export function PortfolioShareCard({ snapshot, breakdown, showAmounts }: Props) {
+  const { colors, scheme } = useTheme();
+  const p = useMemo(() => palette(colors, scheme), [colors, scheme]);
+  const styles = useMemo(() => createStyles(p), [p]);
+  const tone = (value: number) => (value >= 0 ? p.up : p.down);
   // Görsel açıldığı andaki tarih; render'da Date.now çağrılmaz.
   const [today] = useState(() => dateFormatter.format(new Date()));
   const positions = snapshot.positions.slice(0, MAX_POSITIONS);
@@ -106,32 +114,30 @@ export function PortfolioShareCard({ snapshot, breakdown, showAmounts }: Props) 
       <View style={styles.divider} />
 
       <Text style={styles.section}>VARLIKLAR</Text>
-      {positions.map((p) => (
-        <View key={p.assetId} style={styles.positionRow}>
+      {positions.map((pos) => (
+        <View key={pos.assetId} style={styles.positionRow}>
           <Text style={styles.positionName} numberOfLines={1}>
-            {p.label}
-            <Text style={styles.positionQty}>{`  ${formatAssetQuantity(p.assetId, p.quantity)}`}</Text>
+            {pos.label}
+            <Text style={styles.positionQty}>{`  ${formatAssetQuantity(pos.assetId, pos.quantity)}`}</Text>
           </Text>
-          <Text style={[styles.positionPct, { color: tone(p.pnlPercent) }]}>{formatPercent(p.pnlPercent)}</Text>
+          <Text style={[styles.positionPct, { color: tone(pos.pnlPercent) }]}>{formatPercent(pos.pnlPercent)}</Text>
         </View>
       ))}
       {hidden > 0 ? <Text style={styles.more}>+{hidden} varlık daha</Text> : null}
 
-      <View style={styles.footer}>
-        <Text style={styles.footerLead}>{`${APP_NAME} ile takip ediyorum`}</Text>
-        <Text style={styles.footerUrl}>{STORE_URL}</Text>
-      </View>
       <Text style={styles.disclaimer}>Yatırım tavsiyesi değildir</Text>
     </View>
   );
 }
 
-const styles = StyleSheet.create({
+const iconStyle = { width: 34, height: 34, borderRadius: 8 } as const;
+
+const createStyles = ({ c, gold: GOLD, background: BACKGROUND, rule: RULE }: ReturnType<typeof palette>) =>
+  StyleSheet.create({
   // Tek ince altın çerçeve; yalnızca dış köşeler yuvarlak.
   sheet: { width: 360, padding: 22, gap: 4, backgroundColor: BACKGROUND, borderWidth: 2, borderColor: GOLD, borderRadius: 20 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16 },
   brandRow: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  icon: { width: 34, height: 34, borderRadius: 8 },
   brand: { fontSize: 17, fontWeight: '800', color: c.brand.goldDeep, letterSpacing: 0.3 },
   date: { fontSize: 12, color: c.text.tertiary },
   label: { fontSize: 11, fontWeight: '700', letterSpacing: 1.4, color: c.text.secondary },
@@ -152,8 +158,5 @@ const styles = StyleSheet.create({
   positionQty: { fontSize: 12, fontWeight: '400', color: c.text.secondary },
   positionPct: { fontSize: 14, fontWeight: '800' },
   more: { fontSize: 12, color: c.text.tertiary, marginTop: 2 },
-  footer: { alignItems: 'center', marginTop: 18, paddingTop: 14, borderTopWidth: 1, borderTopColor: RULE, gap: 2 },
-  footerLead: { fontSize: 11, color: c.text.secondary },
-  footerUrl: { fontSize: 15, fontWeight: '800', color: GOLD, letterSpacing: 0.3 },
-  disclaimer: { fontSize: 10, fontStyle: 'italic', color: c.text.tertiary, textAlign: 'center', marginTop: 10 },
-});
+  disclaimer: { fontSize: 10, fontStyle: 'italic', color: c.text.tertiary, textAlign: 'center', marginTop: 18 },
+  });

@@ -15,13 +15,33 @@ type Props = {
   compact?: boolean;
   /** Yalnızca hafta tarihi (ör. Analiz sekmesindeki önceki haftalar). */
   dateOnly?: boolean;
+  /** Yatay listedeki kutu (Analiz sekmesindeki önceki haftalar): yalnızca tarih (Pro işareti bölüm başlığında). */
+  tile?: boolean;
   /** Pro'ya özel (en güncel hafta): PRO işareti, özet gizli; dokunma davranışı üst bileşende. */
   locked?: boolean;
 };
 
 /** Haftalık analizin özeti: hafta, başlık, metal başına beklenti ve "Devamını oku". */
-export function WeeklyAnalysisCard({ analysis, onPress, compact, dateOnly, locked }: Props) {
+export function WeeklyAnalysisCard({ analysis, onPress, compact, dateOnly, tile, locked }: Props) {
   const styles = useStyles();
+  if (tile) {
+    const week = formatWeekRange(analysis.weekStart);
+    return (
+      <Pressable
+        onPress={onPress}
+        style={({ pressed }) => [styles.card, styles.tile, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={`${week} haftalık analiz${locked ? ', Pro' : ''}`}
+      >
+        <AppText variant="bodyStrong" tone="gold">
+          {week}
+        </AppText>
+        <AppText variant="bodyStrong" tone="gold">
+          ›
+        </AppText>
+      </Pressable>
+    );
+  }
   if (dateOnly) {
     return (
       <Pressable
@@ -84,6 +104,7 @@ const useStyles = makeStyles((colors) => ({
     backgroundColor: colors.surface.elevated,
   },
   featured: { borderColor: colors.brand.goldSoft },
+  tile: { flexDirection: 'row', alignItems: 'center', gap: paddings.xs, paddingVertical: paddings.sm },
   pressed: { opacity: 0.85 },
   dateOnly: {
     flexDirection: 'row',

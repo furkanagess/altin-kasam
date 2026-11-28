@@ -1,0 +1,226 @@
+[
+  {
+    "id": "tr-13",
+    "title": "Merkez Bankası yerli altın alımına ara verdi: gram altın ne olur?",
+    "points": [
+      "Haberlere göre TCMB, 26 Kasım itibarıyla yurt içinde üretilen altını almaya ara verdi; resmî açıklama yapılmadı.",
+      "Gram altın ≈ ons × dolar/TL; karar gram fiyatını tek başına düşürmez.",
+      "En çok çarşıdaki fiyat farkını (primi) daraltabilir.",
+      "Dolar ya da ons yükselirse bu etki silinebilir."
+    ],
+    "publishedAt": "2026-11-27T12:30:00+03:00",
+    "cover": "reels/tr-13.jpg"
+  },
+  {
+    "id": "als-11",
+    "title": "Bilezik mi, gram altın mı?",
+    "points": [
+      "Aynı 100.000 TL ile aynı gün alıp bozdurma hesaplandı (Harem Altın, 26.11.2026).",
+      "Bilezikteki işçilik bozdururken geri ödenmez; hesapta ≈ 150 TL/g varsayıldı.",
+      "İşçilik 0-300 TL/g arasında her durumda gram önde bitti.",
+      "Ama fark %10'un altında: tek kazanan yok."
+    ],
+    "publishedAt": "2026-11-26T21:00:00+03:00",
+    "cover": "reels/als-11.jpg"
+  },
+  {
+    "id": "gnd-06",
+    "title": "Altının kaderini belirleyecek tarihler",
+    "points": [
+      "25 Kasım 16:30: ABD PCE enflasyonu.",
+      "3 Aralık 10:00: TÜİK enflasyon verisi.",
+      "4 Aralık 16:30: ABD istihdam verisi.",
+      "9 Aralık 22:00 Fed faiz kararı, 10 Aralık 14:00 TCMB kararı."
+    ],
+    "publishedAt": "2026-11-25T12:30:00+03:00",
+    "cover": "reels/gnd-06.jpg"
+  },
+  {
+    "id": "hes-24",
+    "title": "Gram altın düşünce alan ne kazandı?",
+    "points": [
+      "Son 3 yılda gramın bir günde %2'den fazla düştüğü 49 gün incelendi: ertesi gün alım, 90 gün sonrası.",
+      "2024-25'te 23 düşüşün 23'ünde 3 ay sonra fiyat daha yüksekti.",
+      "2026'da ise 18 düşüşün yalnızca 9'unda.",
+      "Geçmiş hesaptır; alış-satış farkı dahil değil."
+    ],
+    "publishedAt": "2026-11-25T20:30:00+03:00",
+    "cover": "reels/hes-24.jpg"
+  },
+  {
+    "id": "mit-02",
+    "title": "Isırınca iz kalan altın gerçek mi?",
+    "points": [
+      "Diş izi gerçekliği kanıtlamaz: kurşunlu sahte altında da iz kalır.",
+      "Gerçek 22 ayar altın iz bırakmayabilir.",
+      "Isırmak dişe de zarar verebilir.",
+      "Gerçek testi kuyumcu yapar: mihenk taşı ya da XRF cihazı."
+    ],
+    "publishedAt": "2026-11-25T21:00:00+03:00",
+    "cover": "reels/mit-02.jpg"
+  },
+  {
+    "id": "hes-22",
+    "title": "Öğretmen maaşı kaç gram altın ediyor?",
+    "points": [
+      "Yeni başlayan öğretmenin net maaşı 2006'da ≈ 32 gram altına denk geliyordu.",
+      "2021'de ≈ 11 grama indi.",
+      "Bugün (24.11.2026) ≈ 12 gram; son yıllarda biraz toparlandı.",
+      "Hesap: net maaş ÷ o ayın ortalama gram altın fiyatı."
+    ],
+    "publishedAt": "2026-11-24T20:30:00+03:00",
+    "cover": "reels/hes-22.jpg"
+  },
+  {
+    "id": "mit-04",
+    "title": "Her krizde altın yükselir mi?",
+    "points": [
+      "Kriz patlayınca panikte herkes nakde koşar; altın da satılır.",
+      "Mart 2020'de altın önce ≈ %7 düştü; 2008'de de benzeri yaşandı.",
+      "Rekorlar aylar sonra geldi.",
+      "Sonuç: altın krizde sığınak, ama ilk gün değil."
+    ],
+    "publishedAt": "2026-11-24T21:00:00+03:00",
+    "cover": "reels/mit-04.jpg"
+  },
+  {
+    "id": "als-13",
+    "title": "Altını daha ucuza nasıl alırsın?",
+    "points": [
+      "İşçilik, makas ve hafta sonu farkı: üçü de cebinden gidiyor.",
+      "Makas, aynı gün alıp bozdursan kaybedeceğin farktır.",
+      "Çarşıda makas dar olsa da fiyat seviyesi ekrandakinden yüksek olabilir.",
+      "Fiyatı kıyasla, fiş iste."
+    ],
+    "publishedAt": "2026-11-24T13:00:00+03:00",
+    "cover": "reels/als-13.jpg"
+  },
+  {
+    "id": "krs-01",
+    "title": "Çeyrek, yarım, tam altın kaç gram?",
+    "points": [
+      "Çeyrek 1,75 g, yarım 3,51 g, tam 7,02 g; hepsi 22 ayar.",
+      "Ata altını sikke olarak 7,22 g.",
+      "Saf altın = ağırlık × 22 ÷ 24; bir çeyrekte ≈ 1,61 g saf altın var."
+    ],
+    "publishedAt": "2026-11-23T20:30:00+03:00",
+    "cover": "reels/krs-01.jpg"
+  },
+  {
+    "id": "gnd-05",
+    "title": "Sert düşüş sonrası altın alınır mı?",
+    "points": [
+      "Sert bir düşüşten sonra toparlanma görülmesi olağan.",
+      "Teknik bakışta onsta izlenen iki seviye: 3.620 $ ve 3.680 $.",
+      "Örnek yöntem: alımı tek seferde değil, kademeli bölmek.",
+      "Teknik analiz görüşüdür, al-sat önerisi değildir."
+    ],
+    "publishedAt": "2026-11-23T14:23:46+03:00",
+    "reelUrl": "https://www.instagram.com/reel/DgFQ0ZcBebZ/",
+    "cover": "reels/gnd-05.jpg"
+  },
+  {
+    "id": "haf-01",
+    "title": "Gram altın bu hafta düşecek mi, yükselecek mi? (23-28 Kasım)",
+    "points": [
+      "Haftanın en kritik anı: çarşamba 16:30, ABD PCE enflasyonu.",
+      "Perşembe ABD'de Şükran Günü tatili; piyasa sığ olabilir.",
+      "Pazar günü OPEC+ toplantısı var.",
+      "Yön tahmini yok: her gelişme için \"şu olursa\" koşulları anlatıldı."
+    ],
+    "publishedAt": "2026-11-23T09:05:10+03:00",
+    "reelUrl": "https://www.instagram.com/reel/DgEsUliBkty/",
+    "cover": "reels/haf-01.jpg"
+  },
+  {
+    "id": "hes-12",
+    "title": "Gram altını hangi gün almak daha kârlı?",
+    "points": [
+      "Son 3 yılın 128 haftası günlük kapanış fiyatlarıyla incelendi.",
+      "En çok gramı pazartesi alan topladı (35,10 g), en azı cuma alan (34,83 g).",
+      "Pazartesi, 128 haftanın 46'sında haftanın en ucuz günüydü.",
+      "Geçmiş hesaptır, yatırım tavsiyesi değildir."
+    ],
+    "publishedAt": "2026-11-22T13:39:38+03:00",
+    "reelUrl": "https://www.instagram.com/reel/DgCm-CsBpVf/",
+    "cover": "reels/hes-12.jpg"
+  },
+  {
+    "id": "hes-11",
+    "title": "Gram altın her %2 düştüğünde alsaydın ne olurdu?",
+    "points": [
+      "20.11.2023-20.11.2026 arası günlük kapanışlarla hesaplandı.",
+      "Düşüşü bekleyip alan ile her ay eşit tutarla alan karşılaştırıldı.",
+      "Toplam gramda her ay düzenli alan önde bitirdi.",
+      "Geçmiş hesaptır; makas dahil değil."
+    ],
+    "publishedAt": "2026-11-21T13:57:43+03:00",
+    "reelUrl": "https://www.instagram.com/reel/DgAELjmhBId/",
+    "cover": "reels/hes-11.jpg"
+  },
+  {
+    "id": "ozt-01",
+    "title": "Gram altın bu hafta 500 TL düştü, neden?",
+    "points": [
+      "16-20 Kasım'da gram altın 6.263 TL'den 5.768 TL'ye indi (−495 TL).",
+      "Ons ≈ %8,3 düştü, dolar/TL ≈ %0,5 arttı; gram toplamda ≈ %7,9 geriledi.",
+      "Baskının ana sebepleri Fed beklentisi ve güçlü dolar.",
+      "Sıradaki kritik veri: ABD PCE, 25 Kasım 16:30."
+    ],
+    "publishedAt": "2026-11-20T20:21:57+03:00",
+    "reelUrl": "https://www.instagram.com/reel/Df-LYLpBY6w/",
+    "cover": "reels/ozt-01.jpg"
+  },
+  {
+    "id": "gnd-02",
+    "title": "Gram altında düşüş nerede durur?",
+    "points": [
+      "Gram altın ≈ 5.800 TL civarında; faiz ve dolar baskı yapıyor.",
+      "Bazı analistlerin izlediği bölge: ons 3.400 $, yani bugünkü kurla gramda ≈ 5.500 TL.",
+      "Dolar zirveden dönerse düşüşün erken durabileceğini söyleyenler de var.",
+      "Yönü veriler belirleyecek; dibi kimse önceden bilemez."
+    ],
+    "publishedAt": "2026-11-20T04:22:59+03:00",
+    "reelUrl": "https://www.instagram.com/reel/Df8dpIRAV_B/",
+    "cover": "reels/gnd-02.jpg"
+  },
+  {
+    "id": "gnd-01",
+    "title": "Altın neden düşüyor, Ağustos'tan beri ne değişti?",
+    "points": [
+      "Ons Ağustos sonundan 18 Kasım'a ≈ %15 geriledi (4.449 $ → 3.790 $).",
+      "10 Kasım'da ABD enflasyonu beklentiyi aştı; altın o gün ≈ %2,8 düştü.",
+      "Piyasa Aralık'ta Fed faiz artışını neredeyse kesin görüyor, dolar güçlü.",
+      "Ağustos'ta tersi olmuştu: enflasyon yavaşlayınca altın ≈ %10 yükseldi."
+    ],
+    "publishedAt": "2026-11-19T20:24:12+03:00",
+    "reelUrl": "https://www.instagram.com/reel/Df7mzeqtemh/",
+    "cover": "reels/gnd-01.jpg"
+  },
+  {
+    "id": "tr-07",
+    "title": "Kapalıçarşı'daki altın fiyatı neden ekrandakinden farklı?",
+    "points": [
+      "Ekran dünya fiyatını, çarşı ise fiziki altının iç talebini gösterir.",
+      "İthalat kotası arzı sınırlar; talep artınca çarşı pahalanır (Mart 2026'da gramda ≈ 550 TL fark).",
+      "Ağustos 2026'da talep azalınca çarşı dünya fiyatının altına indi.",
+      "Bozdururken iki fiyata da bak."
+    ],
+    "publishedAt": "2026-11-18T20:55:01+03:00",
+    "reelUrl": "https://www.instagram.com/reel/Df5FfVVhKRy/",
+    "cover": "reels/tr-07.jpg"
+  },
+  {
+    "id": "fed-04",
+    "title": "Fed tutanakları: altını neden ilgilendiriyor?",
+    "points": [
+      "Tutanak, Fed toplantısındaki tartışmaların yazılı özetidir; Ekim notları 18 Kasım 22:00'de yayımlandı.",
+      "Fed Ekim'de faizi sabit tuttu, ama 12 üyeden ikisi artış yönünde oy verdi.",
+      "Artış yanlısı ses güçlüyse dolar güçlenebilir ve ons baskı görebilir; temkinli dil altına nefes aldırabilir.",
+      "Zincir: Fed → dolar → ons → gram altın."
+    ],
+    "publishedAt": "2026-11-18T13:26:22+03:00",
+    "reelUrl": "https://www.instagram.com/reel/Df4SPF6hZXL/",
+    "cover": "reels/fed-04.jpg"
+  }
+]

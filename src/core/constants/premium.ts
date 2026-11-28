@@ -14,8 +14,8 @@ export const PREMIUM_OFFERING = 'pro-altinkasam';
 export const FREE_TIMEFRAMES: readonly Timeframe[] = TIMEFRAMES;
 export const FREE_CURRENCIES: readonly Currency[] = ['TRY'];
 export const FREE_ALARM_LIMIT = 1;
-/** En güncel bu kadar haftalık analiz Pro'ya özeldir (güncel + bir önceki hafta); daha eskiler ücretsiz okunur. */
-export const PRO_WEEKLY_ANALYSIS_COUNT = 2;
+/** Yalnızca bu haftanın analizi Pro'ya özeldir; önceki haftalar ücretsiz okunur. */
+export const PRO_WEEKLY_ANALYSIS_COUNT = 1;
 /** `index`: 0 en güncel analiz. */
 export const isWeeklyAnalysisLocked = (index: number, isPremium: boolean) => !isPremium && index < PRO_WEEKLY_ANALYSIS_COUNT;
 /** Kasayı CSV'ye aktarma: ücretsiz planda bu kadar kez kullanılabilir. Paylaşım görseli herkese açıktır. */
@@ -44,7 +44,7 @@ export const PAYWALL_REASON_TEXT: Record<PaywallReason, string> = {
   insight: 'Topluluk beklentisi (yükseliş/düşüş yönü) ve haber özeti Pro’ya dahildir.',
   widget: 'Gram altın widget’ı ücretsiz. Widget’ta istediğin altın türünü ya da gümüşü göstermek ve orta boy widget Pro’ya dahildir.',
   alarm: `Ücretsiz planda ${FREE_ALARM_LIMIT} fiyat alarmı kurabilirsin. Pro ile her altın türü ve gümüş için istediğin kadar alarm kur; hedef fiyata gelince haber verelim.`,
-  weekly: 'Güncel ve bir önceki haftanın analizi Pro’ya özeldir; daha eski haftaların analizlerini ücretsiz okuyabilirsin.',
+  weekly: 'Bu haftanın analizi, seviyelere tek dokunuşla alarm, seviyelerin canlı takibi ve yeni analiz bildirimi Pro’ya dahildir. Önceki haftaları ücretsiz okuyabilirsin.',
   export: `Kasanı CSV olarak dışa aktarmak Pro’ya dahildir; ücretsiz planda ${FREE_EXPORT_USES} kez deneyebilirsin.`,
   shareImage: 'Paylaşım görselinde kasa değerini ve kâr/zarar tutarını göstermek Pro’ya dahildir. Yüzdeli görseli ücretsiz paylaşabilirsin.',
   calendar: 'Yaklaşan Fed, TCMB ve enflasyon açıklamaları, hatırlatmalar ve açıklanan kararların analizli raporları Pro’ya dahildir.',
@@ -93,15 +93,15 @@ export const PREMIUM_FEATURES: readonly {
     pitch: 'Altın ve gümüşün haftalık yol haritası',
     short: 'Güncel haftalık analiz',
     title: 'Güncel haftalık analizler',
-    detail: 'Bu haftanın ve bir önceki haftanın analiz raporları; daha eski haftalar herkese açık',
+    detail: 'Bu haftanın analizi, seviyelere tek dokunuşla alarm, canlı seviye takibi ve yeni analiz bildirimi; önceki haftalar herkese açık',
   },
   {
     id: 'vaultExport',
-    headline: 'Kasanı aktar ve paylaş',
-    pitch: 'CSV indir, tutarlarla görsel paylaş',
-    short: 'Dışa aktar ve paylaş',
-    title: 'Kasa dışa aktarma ve tutarlı görsel',
-    detail: `Kasanı CSV olarak aktar, paylaşım görselinde tutarları göster · CSV ücretsiz planda ${FREE_EXPORT_USES} kez`,
+    headline: 'Kasanı dışa aktar',
+    pitch: 'Tüm varlıklarını CSV olarak indir',
+    short: 'Dışa aktar',
+    title: 'Kasa dışa aktarma',
+    detail: `Kasanı CSV olarak aktar · ücretsiz planda ${FREE_EXPORT_USES} kez`,
   },
   {
     id: 'currencies',

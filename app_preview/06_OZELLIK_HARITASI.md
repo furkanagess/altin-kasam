@@ -30,15 +30,20 @@ Varlıklar `alarmAssets.ts`; ücretsiz sınır `FREE_ALARM_LIMIT`. Bildirim aç�
 Etki/senaryo metinleri `economicCalendar.ts`. Hatırlatma `notificationsDatasource.scheduleAt` (15 dk önce).
 
 ## Topluluk akışı
-`community.tsx`, `post/[id].tsx`, `reader.tsx`, `sources.tsx` → `CommunityProvider`, `useArticleSummary` → `communityRepository`, `readPostRepository`, `sourceFollowRepository`, `articleRepository` → `liveCommunityDatasource` (Bluesky + RSS) , `/api/article`.
+`community.tsx` → `CommunityProvider` (filtreler, okunanlar `readPostRepository`, kaynak takibi `sourceFollowRepository`) → `communityRepository` → `liveCommunityDatasource` (yayıncı RSS). Haber detayı `post/[id].tsx` (`useArticleSummary`), kaynaklar `sources.tsx`.
 Kaynak listesi `PUBLISHER_FEEDS` (`community.ts`).
 
+## Altın Kasam reels özetleri (Analiz sekmesi)
+`analytics.tsx` (`ReelsSection`), `reel/[id].tsx` → `ReelFeaturedCard`, `ReelTile` → `useReelSummaries` → `reelSummaryRepository` → `reelSummaryDatasource` → `EXPO_PUBLIC_REELS_URL` ya da `https://altin-kasam-628d2.web.app/reels.json`.
+İçerik `firebase/public/reels.json`, kapaklar `firebase/public/reels/<id>.jpg`; görülenler `seenReelRepository` (başa yeni kayıt ekle → `npm run reels:deploy`; denetim `scripts/check-reels.mjs`). Liste boşsa ya da alınamazsa boş durum gösterilir.
+
 ## Topluluk beklentisi (Pro)
-`InsightCard` (Topluluk), `insight.tsx` → `useMarketInsights` → `insightRepository` → sözlük/eşikler `insights.ts`. Bulanıklık `PremiumBlur`, ibre `SignalGauge`.
+`InsightCard` (Topluluk sekmesi), `insight.tsx` → `useMarketInsights` → `useCommunityViewModel` → `insightRepository` → sözlük/eşikler `insights.ts`. Bulanıklık `PremiumBlur`, ibre `SignalGauge`.
 
 ## Pro / abonelik
 `paywall.tsx`, `premium-benefits.tsx`, `manage-subscription.tsx`, `PaywallHero`, `PaywallFeatureMarquee` → `SubscriptionProvider`, `useProGate` → `subscriptionRepository`, `freeUsageRepository`, `trialReminderRepository` → `purchasesDatasource` (RevenueCat).
 Tüm sınırlar ve paywall nedenleri: `src/core/constants/premium.ts`. Yumuşak paywall anları (kasa kârı eşiği, hedef ilerlemesi, sert altın hareketi, kasa paylaşımı): `ProMomentWatcher` (`app/_layout.tsx`) → `useValueMoments` → `decideAtMoment` (`promptsDatasource.ts`, sıklık kuralları `PROMPT_RULES`). Kilit görseli `ProMark`, `PremiumLock`.
+Hediye kodu (süreli ücretsiz Pro): `app/redeem.tsx` → `SubscriptionProvider.redeemCode` → `promoCodeRepository` → Firebase `redeemCode` (`firebase/functions/src/index.ts`) → RevenueCat promosyon entitlement'ı. Kodlar Firestore `promoCodes/{KOD}`; rehber `docs/HEDIYE_KODU.md`.
 
 ## Hesap bağlama / yedek
 Ayarlar `AccountLinkSection` → `AccountProvider` → `accountRepository` → `firebaseAuthDatasource`, `socialSignInDatasource`, `accountBackupDatasource` → Firebase `account` fonksiyonu.
@@ -48,7 +53,7 @@ Yedeklenen anahtarlar `ACCOUNT_SYNC_KEYS` (`account.ts`) — yeni kalıcı veri 
 `widget.tsx` → `HomeWidgetProvider` → `homeWidgetRepository` → `homeWidgetDatasource` (`expo-widgets`) → `src/homeWidgets/PriceWidget.{ios,android}.tsx`. Seçenekler `homeWidget.ts`. Development build gerekir.
 
 ## Bildirimler
-`notificationsDatasource.ts` (izin, yerel planlama, açılma dinleyicisi). Kaynaklar: alarm, takvim hatırlatma, takip edilen kaynak, haftalık kasa özeti (`weeklySummaryRepository`), deneme hatırlatma. Ayrıntı `docs/BILDIRIM_SISTEMI.md`.
+`notificationsDatasource.ts` (izin, yerel planlama, açılma dinleyicisi). Kaynaklar: alarm, takvim hatırlatma, takip edilen kaynak, haftalık kasa özeti (`weeklySummaryRepository`), günlük altın açılış/kapanış push'u (`dailyBriefRepository` + Functions `dailyGoldOpen`/`dailyGoldClose`), deneme hatırlatma. Ayrıntı `docs/BILDIRIM_SISTEMI.md`.
 
 ## Uygulama turu
 Adımlar `src/core/constants/tour.ts` (`TOUR_STEPS`) → `TourProvider` + `tourTargets.ts` → ekranlarda `<TourTarget id=…>` → çizim `TourOverlay`. Görüldü bayrağı `tourRepository`.
@@ -76,3 +81,9 @@ Adımlar `src/core/constants/tour.ts` (`TOUR_STEPS`) → `TourProvider` + `tourT
 
 - Topluluk akışı yalnızca yayıncı RSS'i (`publisherRssCommunitySource.ts`); kullanıcı içeriği (Bluesky) yok → Age Rating'de UGC "No"
 - Yasal sayfalar: `scripts/build-legal-pages.mjs` → `firebase/landing/kosullar`, `firebase/landing/gizlilik`; adresler `LEGAL_LINKS` (`premium.ts`)
+- App Store 1.2: Topluluk akışı yalnızca yayıncı RSS haberleri; kullanıcı içeriği yok. Uygunsuz ifade filtre `core/constants/moderation.ts` (`isObjectionable`, `liveCommunityDatasource.curate`)
+
+## Haftalık analiz Pro özellikleri
+- Ücretsiz: önceki haftalar (`PRO_WEEKLY_ANALYSIS_COUNT = 1`, yalnızca bu hafta Pro).
+- Seviye alarmı + canlı uzaklık: `AnalysisLevelsTable.tsx` ← `analysisLevels.ts` (satır adından alarm varlığı, metinden fiyat) → `useAlarms().addAlarm`, `useAlarmPrices`.
+- Yeni analiz bildirimi: `weeklyAnalysisAlertRepository.ts` (Pro iken `pushSubscribe` `topic: 'weekly'`) → Functions `weeklyAnalysisPush` (30 dk'da bir Firestore `weeklyAnalyses`, `meta/weeklyAnalysisPush`) → `weeklyAnalysisSubscribers`. Ayarlar'da anahtar.

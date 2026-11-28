@@ -13,6 +13,7 @@ import { MetalIcon } from '@/src/widgets/atoms/MetalIcon';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { EmptyState } from '@/src/widgets/molecules/EmptyState';
 import { WeeklyAnalysisCard } from '@/src/widgets/organisms/WeeklyAnalysisCard';
+import { AnalysisLevelsTable } from '@/src/widgets/organisms/AnalysisLevelsTable';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useMemo } from 'react';
 import { ActivityIndicator, StyleSheet, View } from 'react-native';
@@ -74,7 +75,7 @@ export default function WeeklyAnalysisScreen() {
   }
 
   const others = analyses.filter((a) => a.id !== analysis.id);
-  // Ücretsiz planda en güncel iki analiz kilitlidir (bildirim/bağlantıyla gelinse de); eski haftalar açıktır.
+  // Ücretsiz planda bu haftanın analizi kilitlidir (bildirim/bağlantıyla gelinse de); önceki haftalar açıktır.
   const isLocked = (a: { id: string }) => isWeeklyAnalysisLocked(analyses.findIndex((x) => x.id === a.id), isPremium);
 
   if (isLocked(analysis)) {
@@ -85,7 +86,7 @@ export default function WeeklyAnalysisScreen() {
         </AppText>
         <EmptyState
           title="Bu analiz Pro’da"
-          message="Güncel ve bir önceki haftanın analizi Pro’ya özeldir. Daha eski haftaların analizlerini ücretsiz okuyabilirsin."
+          message="Bu haftanın analizi Pro’ya özeldir. Önceki haftaların analizlerini ücretsiz okuyabilirsin."
           actionLabel="Pro’yu incele"
           onAction={() => openPaywall('weekly')}
         />
@@ -130,38 +131,7 @@ export default function WeeklyAnalysisScreen() {
 
         {analysis.levels.length ? (
           <Section title="Takip edilen seviyeler">
-            <View>
-              <View style={styles.levelHead}>
-                <View style={styles.flex} />
-                <AppText variant="caption" tone="tertiary" style={styles.levelCol}>
-                  DESTEK
-                </AppText>
-                <AppText variant="caption" tone="tertiary" style={styles.levelCol}>
-                  DİRENÇ
-                </AppText>
-              </View>
-              {analysis.levels.map((l) => (
-                <View key={l.label} style={[styles.levelRow, styles.divider]}>
-                  <AppText variant="body" tone="secondary" style={styles.flex} numberOfLines={1}>
-                    {l.label}
-                  </AppText>
-                  {l.support || l.resistance ? (
-                    <>
-                      <AppText variant="bodyStrong" style={[styles.tabular, styles.levelCol]} numberOfLines={1}>
-                        {l.support ?? '—'}
-                      </AppText>
-                      <AppText variant="bodyStrong" style={[styles.tabular, styles.levelCol]} numberOfLines={1}>
-                        {l.resistance ?? '—'}
-                      </AppText>
-                    </>
-                  ) : (
-                    <AppText variant="bodyStrong" style={styles.tabular} numberOfLines={1}>
-                      {l.value}
-                    </AppText>
-                  )}
-                </View>
-              ))}
-            </View>
+            <AnalysisLevelsTable levels={analysis.levels} />
           </Section>
         ) : null}
 
@@ -204,7 +174,6 @@ export default function WeeklyAnalysisScreen() {
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.surface.canvas },
   flex: { flex: 1 },
-  tabular: { fontVariant: ['tabular-nums'] },
   header: { gap: 6 },
   meta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: paddings.xs },
   week: { letterSpacing: 0.6, fontWeight: '700' },
@@ -218,9 +187,6 @@ const useStyles = makeStyles((colors) => ({
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border.subtle },
   outlookRow: { flexDirection: 'row', alignItems: 'center', gap: paddings.sm, paddingVertical: paddings.sm },
-  levelRow: { flexDirection: 'row', alignItems: 'center', gap: paddings.sm, paddingVertical: 10 },
-  levelHead: { flexDirection: 'row', alignItems: 'center', gap: paddings.sm, paddingBottom: 4 },
-  levelCol: { width: 88, textAlign: 'right' },
   paragraph: { lineHeight: 23 },
   disclaimer: { fontSize: 10, fontStyle: 'italic', textAlign: 'center' },
 }));

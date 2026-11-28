@@ -23,10 +23,13 @@ import { useMarketTicker } from '@/src/viewmodels/market/useMarketTicker';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { GoldAssetIcon } from '@/src/widgets/atoms/GoldAssetIcon';
-import { MetalIcon, OilIcon } from '@/src/widgets/atoms/MetalIcon';
+import { GoldSilverRatioIcon, MetalIcon, OilIcon } from '@/src/widgets/atoms/MetalIcon';
 import { AlarmButton } from '@/src/widgets/molecules/AlarmButton';
 import { FullscreenButton } from '@/src/widgets/molecules/FullscreenButton';
-import { METAL_ALARM_ASSET, OUNCE_ALARM_ASSET } from '@/src/core/constants/alarmAssets';
+import { METAL_ALARM_ASSET, OUNCE_ALARM_ASSET, RATIO_ALARM_ID } from '@/src/core/constants/alarmAssets';
+import { formatNumber } from '@/src/utils/format';
+import { useGoldSilverRatioChart } from '@/src/viewmodels/market/useGoldSilverRatioChart';
+import { GoldSilverRatioCard } from '@/src/widgets/organisms/GoldSilverRatioCard';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { TourTarget } from '@/src/widgets/atoms/TourTarget';
 import { CurrencySwitcher } from '@/src/widgets/molecules/CurrencySwitcher';
@@ -171,10 +174,62 @@ const PAGE_NAMES: Record<ChartSymbol, string> = {
   [MetalSymbol.XAG]: 'Gümüş',
 };
 
-const CHART_TABS = CHART_SYMBOLS.map((symbol) => ({ id: symbol, label: PAGE_NAMES[symbol] }));
+/** Grafik sekmesinin son sayfası: altın/gümüş rasyosu (Analiz ekranından taşındı). */
+const RATIO_PAGE = 'ratio';
+type ChartPageId = ChartSymbol | typeof RATIO_PAGE;
+const PAGE_IDS: readonly ChartPageId[] = [...CHART_SYMBOLS, RATIO_PAGE];
+
+const CHART_TABS = PAGE_IDS.map((id) => ({
+  id,
+  label: id === RATIO_PAGE ? 'Altın/Gümüş' : PAGE_NAMES[id],
+}));
+
+type RatioChartPageProps = {
+  width: number;
+  chartHeight?: number;
+  onLockedTimeframe: () => void;
+  onInfo: () => void;
+};
+
+/** Altın/gümüş rasyosu sayfası; serisi yalnızca sayfa ilk açıldığında çekilir. */
+const RatioChartPage = memo(function RatioChartPage({ width, chartHeight, onLockedTimeframe, onInfo }: RatioChartPageProps) {
+  const styles = useStyles();
+  const ratioChart = useGoldSilverRatioChart();
+  return (
+    <View style={[styles.page, { width }]}>
+      <PriceChart
+        hideTimestamp
+        plotWidth={width}
+        height={chartHeight}
+        points={ratioChart.points}
+        currency="USD"
+        livePrice={ratioChart.ratio}
+        formatValue={formatNumber}
+        timeframe={ratioChart.timeframe}
+        timeframes={ratioChart.timeframes}
+        onTimeframeChange={ratioChart.setTimeframe}
+        lockedTimeframes={ratioChart.lockedTimeframes}
+        onLockedTimeframe={onLockedTimeframe}
+        loading={ratioChart.loading}
+        headerLeft={<GoldSilverRatioIcon />}
+        headerRight={
+          <View style={styles.chartActions}>
+            <InfoButton label="Altın/Gümüş rasyosu nedir?" onPress={onInfo} />
+            <AlarmButton
+              assetId={RATIO_ALARM_ID}
+              onPress={() => openAlarm(RATIO_ALARM_ID)}
+              accessibilityLabel="Altın/Gümüş rasyosu için alarm"
+            />
+          </View>
+        }
+        bare
+      />
+    </View>
+  );
+});
 
 /** Metal grafikleri yan yana sayfalardır; hepsinin verisi hazır tutulur. */
-function MarketChartSection() {
+function MarketChartSection({ onRatioInfo }: { onRatioInfo: () => void }) {
   const styles = useStyles();
   const { displayQuotes, displayOunceQuotes, timeframes, lockedTimeframes } = useMarketViewModel();
   const { timeframe, setTimeframe, unit, setUnit, chartCurrency, brentCurrency, charts, chartLoading } = useMarketChart();
@@ -189,6 +244,8 @@ function MarketChartSection() {
   const [pageWidth, setPageWidth] = useState(0);
   const [page, setPage] = useState(0);
   const pageRef = useRef(0);
+  // Rasyo sayfası ilk kez açılana kadar çizilmez (açılışta fazladan iki geçmiş isteği yapılmasın).
+  const [ratioMounted, setRatioMounted] = useState(false);
   // Sayfa genişliği; web'de ayrıca doğrudan tarayıcıdan izlenir, çünkü react-native-web `onLayout`'u
   // pencere boyutu değişince birkaç saniye gecikebiliyor (o arada sayfalar yan yana taşıyordu).
   const pagerWrapRef = useRef<ComponentRef<typeof View>>(null);
@@ -203,9 +260,11 @@ function MarketChartSection() {
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (!pageWidth) return;
       const x = e.nativeEvent.contentOffset.x;
+      // Rasyo sayfasına yaklaşılınca çizilmeye başlar (kaydırırken boş görünmesin).
+      if (x > (PAGE_IDS.length - 2) * pageWidth) setRatioMounted(true);
       const index = Math.round(x / pageWidth);
       if (Math.abs(x - index * pageWidth) > 1) return;
-      const next = Math.min(CHART_SYMBOLS.length - 1, Math.max(0, index));
+      const next = Math.min(PAGE_IDS.length - 1, Math.max(0, index));
       if (next === pageRef.current) return;
       pageRef.current = next;
       setPage(next);
@@ -223,7 +282,7 @@ function MarketChartSection() {
   // durumu kaydırma olayında (`settle`) güncellenir.
   const { metal, at } = useLocalSearchParams<{ metal?: string; at?: string }>();
   useEffect(() => {
-    const index = CHART_SYMBOLS.indexOf(metal as ChartSymbol);
+    const index = PAGE_IDS.indexOf(metal as ChartPageId);
     if (index < 0 || !pageWidth) return;
     pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
   }, [metal, at, pageWidth]);
@@ -234,8 +293,12 @@ function MarketChartSection() {
       <TourTarget id="chart-tabs" style={styles.chartTabs}>
         <TopTabs
           tabs={CHART_TABS}
-          value={CHART_SYMBOLS[page]}
-          onChange={(symbol) => goTo(CHART_SYMBOLS.indexOf(symbol))}
+          value={PAGE_IDS[page]}
+          onChange={(id) => {
+            // Sekmeye dokununca sayfa kaydırılmadan önce çizilsin; boş sayfa görünmesin.
+            if (id === RATIO_PAGE) setRatioMounted(true);
+            goTo(PAGE_IDS.indexOf(id));
+          }}
         />
       </TourTarget>
 
@@ -272,6 +335,16 @@ function MarketChartSection() {
               chartHeight={chartHeight}
             />
           ))}
+          {ratioMounted ? (
+            <RatioChartPage
+              width={pageWidth}
+              chartHeight={chartHeight}
+              onLockedTimeframe={onLockedTimeframe}
+              onInfo={onRatioInfo}
+            />
+          ) : (
+            <View style={{ width: pageWidth }} />
+          )}
         </ScrollView>
         </View>
       </TourTarget>
@@ -285,9 +358,11 @@ export const generateMetadata: GenerateMetadataFunction = () => pageMetadata({})
 
 export default function MarketScreen() {
   const styles = useStyles();
-  const { state, error, displayGoldRates: goldRates, currency, refresh } = useMarketViewModel();
+  const { state, error, displayGoldRates: goldRates, currency, refresh, snapshot } = useMarketViewModel();
+  const ratio = snapshot?.goldSilverRatio;
   const ticker = useMarketTicker();
   const [info, setInfo] = useState<MarketInfoId | null>(null);
+  const onRatioInfo = useCallback(() => setInfo('goldSilverRatio'), []);
   // Listede aynı anda tek satır açık: başka satıra dokununca önceki kapanır. İlk açılışta 24 ayar gram altın açıktır.
   const [openGoldId, setOpenGoldId] = useState<string | null>('gram-24');
   // Reklam sütunu yalnızca grafiğe yeterli yer kalıyorsa (pencere ≥ 1600 px).
@@ -317,7 +392,7 @@ export default function MarketScreen() {
           trailing={showAdColumn ? <WebAdSlot id="market-right" /> : null}
           main={
             <>
-              <MarketChartSection />
+              <MarketChartSection onRatioInfo={onRatioInfo} />
 
               {state === 'error' ? (
                 <EmptyState
@@ -377,7 +452,11 @@ export default function MarketScreen() {
           }
         />
       </Screen>
-      {info ? <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)} /> : null}
+      {info ? (
+        <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)}>
+          {info === 'goldSilverRatio' && ratio ? <GoldSilverRatioCard ratio={ratio} showTitle={false} /> : null}
+        </InfoSheet>
+      ) : null}
     </View>
   );
 }

@@ -1,9 +1,75 @@
 [
   {
+    "id": "2026-w48",
+    "weekStart": "2026-11-23",
+    "title": "23–28 Kasım haftalık analiz",
+    "publishedAt": "2026-11-23T07:00:00.000Z",
+    "summary": "Sert düşüşün ardından altında yukarı yönlü tepki normal; 3.620 ve 3.680 alım kademeleri, gümüşte ise 43,50 ve 44,50 izleniyor.",
+    "author": "Altın Kasam Analiz",
+    "outlook": [
+      {
+        "metal": "gold",
+        "direction": "up",
+        "note": "Sert düşüş sonrası yukarı tepkinin devamı için hâlâ yol var; 3.680 geçilince alım bölgesi netleşiyor"
+      },
+      {
+        "metal": "silver",
+        "direction": "neutral",
+        "note": "Alım seviyesi 45,55'ten 44,50'ye çekildi; iki kademe: 43,50 ve 44,50"
+      }
+    ],
+    "levels": [
+      {
+        "label": "Ons altın 1. kademe alım",
+        "value": "3.620 $"
+      },
+      {
+        "label": "Ons altın 2. kademe alım",
+        "value": "3.680 $ geçilince"
+      },
+      {
+        "label": "Ons altın güncel seviye",
+        "value": "3.617 $"
+      },
+      {
+        "label": "Ons gümüş 1. kademe alım",
+        "value": "43,50 $"
+      },
+      {
+        "label": "Ons gümüş 2. kademe alım",
+        "value": "44,50 $"
+      },
+      {
+        "label": "Ons gümüş eski alım seviyesi",
+        "value": "45,55 $ (44,50'ye çekildi)"
+      }
+    ],
+    "sections": [
+      {
+        "heading": "Altın: alınır mı?",
+        "body": "Altına ilgi çok yüksek ve \"buradan alınır mı?\" sorusu sık geliyor. Çok sert düşüşlerden sonra bir miktar yükseliş gelmesi normal. Klasik yaklaşımla altın alınacaksa 3.680'in geçilmesi beklenir. Ancak düşüş bu kadar sert olduğu için yukarı yönde gidecek biraz daha yol olduğu düşünülüyor; bu nedenle 3.680 almak için iyi bir seviye."
+      },
+      {
+        "heading": "Altında iki kademeli alım planı",
+        "body": "\"Bir yükseliş var, kaçırmayayım\" diyenler iki kademeli alabilir: birinci kademe 3.620'den, ikinci kademe 3.680 geçilince. Hiç almayanlar için şu an 3.617 seviyesindeyiz; 3.620 birinci, 3.680 ikinci ve son kademe olur."
+      },
+      {
+        "heading": "Daha önce alım yapanlar",
+        "body": "Daha önce \"yarısıyla alın, daha düşükten de alırsınız\" önerisine uyup alım yapanlar için 3.620 ikinci ve son kademe, yani daha düşükten alım yeri burasıdır."
+      },
+      {
+        "heading": "Gümüş: alım seviyesi güncellendi",
+        "body": "Gümüşte daha önceki 45,55 alım seviyesi 44,50'ye çekildi. İki kademeli alım için 43,50 birinci kademe, 44,50 ikinci kademe olarak izleniyor. Yatırım tavsiyesi değildir."
+      }
+    ]
+  },
+  {
     "id": "2026-w47",
     "weekStart": "2026-11-16",
+    "title": "16–21 Kasım haftalık analiz",
     "publishedAt": "2026-11-16T07:00:00.000Z",
     "summary": "Altın şu an satıcıların elinde; ancak dolar endeksi ile ABD tahvil faizi kısa süre içinde zirve yaparsa bu hafta bir toparlanma görebiliriz.",
+    "author": "Altın Kasam Analiz",
     "outlook": [
       {
         "metal": "gold",
@@ -42,24 +108,24 @@
     ],
     "sections": [
       {
-        "title": "Dolar endeksi ve tahvil faizi",
-        "comment": "Günlük grafikte dolar endeksinin 103-104 aralığında, büyük olasılıkla haftanın ilk günlerinde bir zirve oluşturması bekleniyor. Bunun ardından 105’e yeniden uzanmak mümkün olsa da önce bir geri çekilme gelebilir. ABD 10 yıllık faizi de hızlı yükselişin sonunda yorulma belirtileri gösteriyor. Dolar ve faiz birlikte aşağı dönerse altın için en elverişli zemin oluşur; doların hızla 105’e koşması ise altını yeniden baskılayabilir."
+        "heading": "Dolar endeksi ve tahvil faizi",
+        "body": "Günlük grafikte dolar endeksinin 103-104 aralığında, büyük olasılıkla haftanın ilk günlerinde bir zirve oluşturması bekleniyor. Bunun ardından 105’e yeniden uzanmak mümkün olsa da önce bir geri çekilme gelebilir. ABD 10 yıllık faizi de hızlı yükselişin sonunda yorulma belirtileri gösteriyor. Dolar ve faiz birlikte aşağı dönerse altın için en elverişli zemin oluşur; doların hızla 105’e koşması ise altını yeniden baskılayabilir."
       },
       {
-        "title": "Petrol ve enflasyon beklentisi",
-        "comment": "Petrol, savaş döneminin 120 dolar civarındaki zirvesinden uzaklaşıp 95 dolar çevresine indi. İran’ın Umman açıklarındaki gemilere yönelik saldırıları fiyatı hâlâ yüksek tutuyor; buna karşılık ABD’nin deniz güvenliğini sürdürmesi ve bölgeden daha fazla ihracat yapılabilmesi fiyatın zamanla gevşemesine işaret ediyor. Petrol geriledikçe enflasyon baskısı azalır, Fed’in yeniden faiz indirimine başlama ihtimali güçlenir; bu da altına destek olur."
+        "heading": "Petrol ve enflasyon beklentisi",
+        "body": "Petrol, savaş döneminin 120 dolar civarındaki zirvesinden uzaklaşıp 95 dolar çevresine indi. İran’ın Umman açıklarındaki gemilere yönelik saldırıları fiyatı hâlâ yüksek tutuyor; buna karşılık ABD’nin deniz güvenliğini sürdürmesi ve bölgeden daha fazla ihracat yapılabilmesi fiyatın zamanla gevşemesine işaret ediyor. Petrol geriledikçe enflasyon baskısı azalır, Fed’in yeniden faiz indirimine başlama ihtimali güçlenir; bu da altına destek olur."
       },
       {
-        "title": "Daha derin düşüş ihtimali",
-        "comment": "Piyasada ons altının 3.500 dolara kadar inebileceğini savunanlar var; bu, zirveye göre yaklaşık %37,5’lik bir kayıp demek. Oysa 2009 krizinde, piyasadan likiditenin çekildiği dönemde bile düşüş yaklaşık %34’te durmuştu. Altın bugün zirvesinin yaklaşık %31 altında; %33 civarında küçük bir ek sarkmanın ardından dip oluşması daha makul görünüyor. 2011 sonrasındaki gibi yıllara yayılan bir ayı dönemi beklenmiyor."
+        "heading": "Daha derin düşüş ihtimali",
+        "body": "Piyasada ons altının 3.500 dolara kadar inebileceğini savunanlar var; bu, zirveye göre yaklaşık %37,5’lik bir kayıp demek. Oysa 2009 krizinde, piyasadan likiditenin çekildiği dönemde bile düşüş yaklaşık %34’te durmuştu. Altın bugün zirvesinin yaklaşık %31 altında; %33 civarında küçük bir ek sarkmanın ardından dip oluşması daha makul görünüyor. 2011 sonrasındaki gibi yıllara yayılan bir ayı dönemi beklenmiyor."
       },
       {
-        "title": "\"Dolar çöküyor\" anlatısına bakış",
-        "comment": "ABD’nin yüksek borcu üzerinden kurulan \"dolar rezerv gücünü yitiriyor, herkes altına yönelecek\" hikâyesi fazla iyimser. Borç sorunu yalnızca ABD’ye ait değil; Avrupa, İngiltere ve Japonya da benzer sıkıntılar taşıyor ve doların konumu bu ülkelere göre değerlendirilmeli. Ayrıca altın, savaş çıktığında düşebildiği için klasik anlamda bir güvenli liman sayılmaz. Yatırım kararı duygulara ya da senaryolara değil, verilere dayanmalı."
+        "heading": "\"Dolar çöküyor\" anlatısına bakış",
+        "body": "ABD’nin yüksek borcu üzerinden kurulan \"dolar rezerv gücünü yitiriyor, herkes altına yönelecek\" hikâyesi fazla iyimser. Borç sorunu yalnızca ABD’ye ait değil; Avrupa, İngiltere ve Japonya da benzer sıkıntılar taşıyor ve doların konumu bu ülkelere göre değerlendirilmeli. Ayrıca altın, savaş çıktığında düşebildiği için klasik anlamda bir güvenli liman sayılmaz. Yatırım kararı duygulara ya da senaryolara değil, verilere dayanmalı."
       },
       {
-        "title": "Bu seviyede ne yapmalı?",
-        "comment": "Elinde altın olanlar için dipten satmak yerine, önümüzdeki 10 gün içinde gelmesi beklenen tepkiyi beklemek ve daha iyi bir fiyattan çıkmayı düşünmek mantıklı olabilir; zararın tamamı kapanmasa da küçülür. Yeni alım düşünenler için acele edilecek bir durum yok, 3.950 doların üzerinde kalıcılık görülene kadar beklemek daha sağlıklı. Orta vadede, yaz 2027 civarında enflasyon düşüp faiz indirimleri başlarsa altının kazandırması bekleniyor; o zamana kadar %15 yükselip %20 gerilemek gibi dalgalı bir seyir normal. Kısa vadeli tahminlerin yanılma payı yüksektir. Yatırım tavsiyesi değildir."
+        "heading": "Bu seviyede ne yapmalı?",
+        "body": "Elinde altın olanlar için dipten satmak yerine, önümüzdeki 10 gün içinde gelmesi beklenen tepkiyi beklemek ve daha iyi bir fiyattan çıkmayı düşünmek mantıklı olabilir; zararın tamamı kapanmasa da küçülür. Yeni alım düşünenler için acele edilecek bir durum yok, 3.950 doların üzerinde kalıcılık görülene kadar beklemek daha sağlıklı. Orta vadede, yaz 2027 civarında enflasyon düşüp faiz indirimleri başlarsa altının kazandırması bekleniyor; o zamana kadar %15 yükselip %20 gerilemek gibi dalgalı bir seyir normal. Kısa vadeli tahminlerin yanılma payı yüksektir. Yatırım tavsiyesi değildir."
       }
     ]
   }

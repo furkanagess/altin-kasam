@@ -25,12 +25,16 @@
 - `functions/src/index.ts` (tek dosya, ~670 satır):
   - `syncAlarms` (HTTP) — uygulamadan alarm listesi alır (hız sınırlı)
   - `checkAlarms` (zamanlanmış) — fiyatı kontrol edip push gönderir (`?moment=alarm_triggered`)
-  - `cleanupAlarms` (24 saatte bir)
+  - `cleanupAlarms` (24 saatte bir; eskiyen `pushSubscribers` da silinir)
+  - `pushSubscribe` (HTTP) — günlük bildirim için push token kaydı (`pushSubscribers/{installId}`)
+  - `dailyGoldOpen` / `dailyGoldClose` (hafta içi 09.00 / 23.00 İstanbul) — gram altın açılış/kapanış push'u
   - `weeklyAnalyses` (HTTP)
   - `account` (HTTP) — hesap yedeği/geri yükleme
   - `support` (HTTP) — destek formu
+  - `redeemCode` (HTTP) — hediye kodu (`promoCodes/{KOD}`) → RevenueCat promosyon Pro'su; kurulum `docs/HEDIYE_KODU.md`; kod oluşturma `npm run promo` (`scripts/promo-codes.mjs`)
 - `firestore.rules`, `firestore.indexes.json`, `firebase.json` (hosting: CORS + önbellek başlıkları)
 - `public/weekly-analyses.json` — haftalık analiz içeriği (başa yeni kayıt ekle → `npm run weekly:deploy`)
+- `public/reels.json` — reels özetleri (başa yeni kayıt ekle → `npm run reels:deploy`)
 - `landing/index.html` — `altin-kasam.web.app` mağaza yönlendirme sayfası; `landing/.well-known/` (AASA, assetlinks)
 - Kurulum: `docs/FIREBASE_ALARM_KURULUM.md`, `docs/HAFTALIK_ANALIZ_FIREBASE.md`
 

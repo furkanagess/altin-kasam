@@ -4,6 +4,7 @@ import {
   startOfToday,
 } from '@/src/core/constants/community';
 import { COMMUNITY_HASHTAGS } from '@/src/core/constants/hashtags';
+import { isObjectionable } from '@/src/core/constants/moderation';
 import type {
   ICommunityDatasource,
   ICommunitySource,
@@ -45,6 +46,7 @@ function curate(posts: CommunityPost[], tag?: string): CommunityPost[] {
   const today = startOfToday();
   for (const post of newestFirst) {
     if (Date.parse(post.publishedAt) < today) continue;
+    if (isObjectionable(`${post.title ?? ''} ${post.body}`)) continue;
     const key = dedupeKey(post);
     const count = perAuthor.get(post.author) ?? 0;
     if (seenIds.has(post.id) || seenKeys.has(key) || key.length < MIN_TEXT_LENGTH) continue;

@@ -2,21 +2,25 @@ import { WebAdLayout } from '@/src/widgets/molecules/WebAdLayout';
 import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { APP_LANDING_URL } from '@/src/core/constants/stores';
 import { useBreakpoint } from '@/src/core/theme/web';
-import { appAlert } from '@/src/core/dialog/appAlert';
 import { LEGAL_LINKS } from '@/src/core/constants/premium';
 import { FONT_SCALES, makeStyles, paddings, radii, useTheme, type ThemePreference } from '@/src/core/theme';
 import { useGoal } from '@/src/viewmodels/goal/GoalProvider';
 import { useTour } from '@/src/viewmodels/tour/TourProvider';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
-import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { AccountLinkSection } from '@/src/widgets/organisms/AccountLinkSection';
+import { CrownIcon } from '@/src/widgets/molecules/HeaderActions';
+import { PaywallHero } from '@/src/widgets/organisms/PaywallHero';
+import Svg, { Defs, LinearGradient, Path, Rect, Stop } from 'react-native-svg';
 import { useAccount } from '@/src/viewmodels/account/AccountProvider';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { ThemePreferenceIcon } from '@/src/widgets/atoms/ThemePreferenceIcon';
 import { useCommunityViewModel } from '@/src/viewmodels/community/CommunityProvider';
 import { router } from 'expo-router';
+import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
+import { dailyBriefRepository } from '@/src/data/repositories/dailyBriefRepository';
+import { weeklyAnalysisAlertRepository } from '@/src/data/repositories/weeklyAnalysisAlertRepository';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import React, { useEffect, useState } from 'react';
@@ -56,6 +60,135 @@ function SettingsRow({
       </View>
       <AppText variant="bodyStrong" tone="tertiary">›</AppText>
     </Pressable>
+  );
+}
+
+const BANNER_HEIGHT = 184;
+/** Banner'da tek bakışta okunan en güçlü üç Pro faydası. */
+const BANNER_PERKS = ['Sınırsız alarm ve kasa', 'Günlük piyasa yönü', 'Fed ve TCMB takvimi'] as const;
+
+type MembershipAction = { label: string; onPress: () => void; loading?: boolean };
+
+/**
+ * Üyelik kartı: tek satırda plan durumu + ana eylem, altında ikincil bağlantılar. Ücretsiz planda
+ * kartın tamamı ödeme ekranını, Pro'da avantajlar ekranını açar.
+ */
+function MembershipCard({
+  isPremium,
+  configured,
+  onUpgrade,
+}: {
+  isPremium: boolean;
+  configured: boolean;
+  onUpgrade: () => void;
+}) {
+  const styles = useStyles();
+  const { colors } = useTheme();
+  const [heroWidth, setHeroWidth] = useState(0);
+
+  if (!isPremium) {
+    // Ücretsiz plan: ödeme ekranındaki görselle tek bir "Pro'ya geç" alanı.
+    return (
+      <Pressable
+        onPress={onUpgrade}
+        onLayout={(e) => setHeroWidth(Math.round(e.nativeEvent.layout.width))}
+        style={({ pressed }) => [styles.proBanner, pressed && styles.bannerPressed]}
+        accessibilityRole="button"
+        accessibilityLabel="Altın Kasam Pro’ya geç"
+      >
+        {heroWidth > 0 ? (
+          // Madalyon sağda; solda okunurluk için koyu geçiş üstünde değer önerisi ve eylem.
+          <PaywallHero width={heroWidth} height={BANNER_HEIGHT} focusX={0.8}>
+            <Svg style={StyleSheet.absoluteFill} pointerEvents="none">
+              <Defs>
+                <LinearGradient id="proBannerFade" x1="0" y1="0" x2="1" y2="0">
+                  <Stop offset="0" stopColor="#0B0D12" stopOpacity={0.92} />
+                  <Stop offset="0.55" stopColor="#0B0D12" stopOpacity={0.55} />
+                  <Stop offset="0.8" stopColor="#0B0D12" stopOpacity={0} />
+                </LinearGradient>
+              </Defs>
+              <Rect width="100%" height="100%" fill="url(#proBannerFade)" />
+            </Svg>
+            <View style={styles.bannerContent} pointerEvents="none">
+              <Text style={styles.bannerEyebrow}>ALTIN KASAM PRO</Text>
+              <Text style={styles.bannerTitle} numberOfLines={2}>
+                Piyasayı bir adım önden takip et
+              </Text>
+              <View style={styles.bannerPerks}>
+                {BANNER_PERKS.map((perk) => (
+                  <View key={perk} style={styles.bannerPerk}>
+                    <Svg width={12} height={12} viewBox="0 0 24 24">
+                      <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={colors.brand.gold} strokeWidth={3} fill="none" strokeLinecap="round" strokeLinejoin="round" />
+                    </Svg>
+                    <Text style={styles.bannerPerkText}>{perk}</Text>
+                  </View>
+                ))}
+              </View>
+              <View style={[styles.upgradePill, styles.bannerPill]}>
+                <Text style={styles.upgradePillText}>Pro’ya geç</Text>
+                <Text style={styles.upgradePillText}>→</Text>
+              </View>
+            </View>
+          </PaywallHero>
+        ) : (
+          <View style={styles.heroPlaceholder} />
+        )}
+      </Pressable>
+    );
+  }
+
+  const actions: MembershipAction[] = configured
+    ? [
+        { label: 'Aboneliği yönet', onPress: () => router.push('/manage-subscription') },
+        { label: 'Hediye kodu', onPress: () => router.push('/redeem') },
+      ]
+    : [];
+
+  return (
+    <View style={[styles.memberCard, isPremium && styles.memberCardPro]}>
+      <Pressable
+        onPress={isPremium ? () => router.push('/premium-benefits') : onUpgrade}
+        style={({ pressed }) => [styles.memberMain, pressed && styles.pressed]}
+        accessibilityRole="button"
+        accessibilityLabel={isPremium ? 'Pro aktif, avantajlarını gör' : 'Ücretsiz plan, Pro’ya geç'}
+      >
+        <View style={[styles.memberIcon, isPremium && styles.memberIconPro]}>
+          <CrownIcon color={isPremium ? colors.text.onGold : colors.brand.goldDeep} filled={isPremium} size={20} />
+        </View>
+        <View style={styles.rowText}>
+          <AppText variant="bodyStrong">{isPremium ? 'Pro aktif' : 'Ücretsiz plan'}</AppText>
+          <AppText variant="caption" tone="secondary" numberOfLines={1}>
+            {isPremium ? 'Tüm özellikler açık' : 'Sınırsız alarm ve kasa Pro’da'}
+          </AppText>
+        </View>
+        {isPremium ? (
+          <AppText variant="bodyStrong" tone="tertiary">›</AppText>
+        ) : (
+          <View style={styles.upgradePill}>
+            <Text style={styles.upgradePillText}>Pro’ya geç</Text>
+          </View>
+        )}
+      </Pressable>
+      {actions.length ? (
+        <View style={styles.memberActions}>
+          {actions.map((action, index) => (
+            <React.Fragment key={action.label}>
+              {index > 0 ? <View style={styles.memberActionDivider} /> : null}
+              <Pressable
+                onPress={action.loading ? undefined : action.onPress}
+                style={({ pressed }) => [styles.memberAction, pressed && styles.pressed]}
+                accessibilityRole="button"
+                accessibilityLabel={action.label}
+              >
+                <AppText variant="caption" tone="gold" style={styles.memberActionText}>
+                  {action.loading ? 'Yükleniyor…' : action.label}
+                </AppText>
+              </Pressable>
+            </React.Fragment>
+          ))}
+        </View>
+      ) : null}
+    </View>
   );
 }
 
@@ -128,17 +261,24 @@ function FontScalePicker() {
 
 export default function SettingsScreen() {
   const styles = useStyles();
-  const { isPremium, configured, openPaywall, restore } = useSubscription();
+  const { isPremium, configured, openPaywall } = useSubscription();
   const { goal } = useGoal();
   const { start: startTour } = useTour();
   const wideWeb = useBreakpoint() !== 'compact';
-  const [restoring, setRestoring] = useState(false);
   const hasHoldings = usePortfolioViewModel().holdings.length > 0;
   const [weeklySummary, setWeeklySummary] = useState(true);
+  const [dailyBrief, setDailyBrief] = useState(true);
+  const [weeklyAlert, setWeeklyAlert] = useState(true);
   useEffect(() => {
     let alive = true;
     void weeklySummaryRepository.isEnabled().then((on) => {
       if (alive) setWeeklySummary(on);
+    });
+    void dailyBriefRepository.isEnabled().then((on) => {
+      if (alive) setDailyBrief(on);
+    });
+    void weeklyAnalysisAlertRepository.isEnabled().then((on) => {
+      if (alive) setWeeklyAlert(on);
     });
     return () => {
       alive = false;
@@ -150,25 +290,26 @@ export default function SettingsScreen() {
     await weeklySummaryRepository.sync(hasHoldings);
   };
   const { followedSources } = useCommunityViewModel();
+  const toggleDailyBrief = async (on: boolean) => {
+    setDailyBrief(on);
+    await dailyBriefRepository.setEnabled(on);
+    if (on) await notificationsDatasource.ensurePermission();
+    await dailyBriefRepository.sync();
+  };
+  const toggleWeeklyAlert = async (on: boolean) => {
+    if (!isPremium) {
+      openPaywall('weekly');
+      return;
+    }
+    setWeeklyAlert(on);
+    await weeklyAnalysisAlertRepository.setEnabled(on);
+    if (on) await notificationsDatasource.ensurePermission();
+    await weeklyAnalysisAlertRepository.sync(isPremium);
+  };
   const accountLinking = useAccount();
   const showAccount =
     accountLinking.configured &&
     (accountLinking.account !== null || accountLinking.googleAvailable || accountLinking.appleAvailable);
-
-  const onRestore = async () => {
-    setRestoring(true);
-    try {
-      const restored = await restore();
-      appAlert(
-        restored ? 'Pro geri yüklendi' : 'Satın alım bulunamadı',
-        restored ? 'Tüm Pro özellikler açıldı.' : 'Bu hesapta etkin bir Pro aboneliği yok.',
-      );
-    } catch {
-      appAlert('Geri yüklenemedi', 'Mağazaya ulaşılamadı. Bağlantını kontrol edip tekrar dene.');
-    } finally {
-      setRestoring(false);
-    }
-  };
 
   return (
     <Screen webWidth="full" scroll>
@@ -181,43 +322,18 @@ export default function SettingsScreen() {
         </>
       ) : null}
 
+      <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>ÜYELİK</AppText>
+      <MembershipCard
+        isPremium={isPremium}
+        configured={configured}
+        onUpgrade={() => openPaywall()}
+      />
+
       <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>GÖRÜNÜM</AppText>
       <ThemePicker />
 
       <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>YAZI BOYUTU</AppText>
       <FontScalePicker />
-
-      <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>ÜYELİK</AppText>
-      <View style={styles.membership}>
-        <View style={styles.rowTitle}>
-          <AppText variant="h3">{isPremium ? 'Pro aktif' : 'Ücretsiz plan'}</AppText>
-          {isPremium ? <ProMark /> : null}
-        </View>
-        <AppText tone="secondary">
-          {isPremium
-            ? 'Tüm Pro özellikler açık. Hangilerini nasıl kullandığını avantajlar ekranında görebilirsin.'
-            : 'Sınırsız alarm ve kasa, dolar/euro görünümü, topluluk beklentisi ve widget’ta tür seçimi Pro’da.'}
-        </AppText>
-        {isPremium ? (
-          <AppButton label="Pro avantajların" onPress={() => router.push('/premium-benefits')} />
-        ) : null}
-        {isPremium ? (
-          configured ? (
-            <AppButton label="Aboneliği yönet" variant="secondary" onPress={() => router.push('/manage-subscription')} />
-          ) : null
-        ) : (
-          <AppButton label="Pro’yu incele" onPress={() => openPaywall()} />
-        )}
-        {/* RevenueCat web'de geri yüklemeyi desteklemez. */}
-        {configured && !isPremium && !IS_WEB ? (
-          <AppButton
-            label="Satın alımları geri yükle"
-            variant="ghost"
-            loading={restoring}
-            onPress={() => void onRestore()}
-          />
-        ) : null}
-      </View>
 
       <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>UYGULAMA</AppText>
       <View style={styles.card}>
@@ -259,6 +375,45 @@ export default function SettingsScreen() {
             accessibilityLabel="Haftalık kasa özeti bildirimi"
           />
         </View>
+        {dailyBriefRepository.isAvailable() ? (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <AppText variant="bodyStrong">Günlük altın bildirimi</AppText>
+                <AppText variant="caption" tone="secondary">
+                  Hafta içi 09.00’da açılış, 23.00’te kapanış fiyatı
+                </AppText>
+              </View>
+              <Switch
+                value={dailyBrief}
+                onValueChange={(on) => void toggleDailyBrief(on)}
+                accessibilityLabel="Günlük altın açılış ve kapanış bildirimi"
+              />
+            </View>
+          </>
+        ) : null}
+        {weeklyAnalysisAlertRepository.isAvailable() ? (
+          <>
+            <View style={styles.divider} />
+            <View style={styles.row}>
+              <View style={styles.rowText}>
+                <View style={styles.rowTitle}>
+                  <AppText variant="bodyStrong">Yeni haftalık analiz</AppText>
+                  {isPremium ? null : <ProMark />}
+                </View>
+                <AppText variant="caption" tone="secondary">
+                  Bu haftanın analizi yayımlanınca bildirim
+                </AppText>
+              </View>
+              <Switch
+                value={isPremium && weeklyAlert}
+                onValueChange={(on) => void toggleWeeklyAlert(on)}
+                accessibilityLabel="Yeni haftalık analiz bildirimi"
+              />
+            </View>
+          </>
+        ) : null}
           </>
         )}
         <View style={styles.divider} />
@@ -343,7 +498,73 @@ const useStyles = makeStyles((colors) => ({
     borderBottomWidth: StyleSheet.hairlineWidth,
     borderColor: colors.border.subtle,
   },
-  membership: { gap: paddings.sm },
+  proBanner: { position: 'relative' },
+  bannerPressed: { opacity: 0.85 },
+  heroPlaceholder: { height: BANNER_HEIGHT },
+  bannerContent: {
+    position: 'absolute',
+    top: 0,
+    bottom: 0,
+    left: 0,
+    paddingHorizontal: paddings.md,
+    paddingVertical: paddings.md,
+    width: '64%',
+    justifyContent: 'center',
+    gap: 6,
+  },
+  bannerEyebrow: { color: colors.brand.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
+  bannerTitle: { color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '800' },
+  bannerPerks: { gap: 3, marginTop: 2 },
+  bannerPerk: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  bannerPerkText: { color: 'rgba(255,255,255,0.82)', fontSize: 12.5, fontWeight: '500' },
+  bannerPill: {
+    alignSelf: 'flex-start',
+    flexDirection: 'row',
+    gap: 6,
+    marginTop: 6,
+    paddingHorizontal: paddings.md,
+    paddingVertical: 9,
+  },
+  memberCard: {
+    borderRadius: radii.lg,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.elevated,
+    overflow: 'hidden',
+  },
+  memberCardPro: { borderColor: colors.brand.goldSoft, backgroundColor: colors.surface.goldTint },
+  memberMain: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: paddings.sm,
+    paddingHorizontal: paddings.md,
+    paddingVertical: paddings.sm,
+  },
+  memberIcon: {
+    width: 40,
+    height: 40,
+    borderRadius: 20,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: colors.surface.goldTint,
+  },
+  memberIconPro: { backgroundColor: colors.brand.gold },
+  upgradePill: {
+    paddingHorizontal: paddings.sm,
+    paddingVertical: 8,
+    borderRadius: 999,
+    backgroundColor: colors.brand.gold,
+  },
+  upgradePillText: { fontSize: 13, fontWeight: '700', color: colors.text.onGold },
+  memberActions: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: colors.border.subtle,
+  },
+  memberAction: { flex: 1, alignItems: 'center', paddingVertical: paddings.sm },
+  memberActionText: { fontWeight: '600' },
+  memberActionDivider: { width: StyleSheet.hairlineWidth, height: 18, backgroundColor: colors.border.subtle },
   row: {
     flexDirection: 'row',
     alignItems: 'center',

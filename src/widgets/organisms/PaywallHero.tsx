@@ -157,7 +157,19 @@ function Sparkle({ x, y, size, delay }: { x: number; y: number; size: number; de
  * Paywall'un üstündeki karanlık sahne: onboarding demolarıyla aynı dil — dönen ışık huzmeleri,
  * nabız gibi atan ışıma, süzülen altın madalyon, etrafında sikkeler ve parıltılar.
  */
-export function PaywallHero({ width, height }: { width: number; height: number }) {
+export function PaywallHero({
+  width,
+  height,
+  focusX = 0.5,
+  children,
+}: {
+  width: number;
+  height: number;
+  /** Madalyonun yatay konumu (0 sol, 1 sağ). Yanına içerik konan banner'larda sağa alınır. */
+  focusX?: number;
+  /** Sahnenin üstüne çizilen içerik (ör. başlık ve buton). */
+  children?: React.ReactNode;
+}) {
   const styles = useStyles();
   const spin = useForever(28000, { linear: true });
   const pulse = useForever(2200, { reverse: true, rest: 0.5 });
@@ -172,12 +184,15 @@ export function PaywallHero({ width, height }: { width: number; height: number }
     transform: [{ scale: 0.88 + pulse.get() * 0.2 }],
   }));
   const coinScale = Math.max(0.6, Math.min(1, height / 230));
-  const cx = width / 2;
+  const cx = width * focusX;
   const cy = height / 2;
+  // Işıma ve madalyon flex ile ortalanır; odak noktasına bu kadar kaydırılır.
+  const shift = { transform: [{ translateX: cx - width / 2 }] };
 
   return (
     <View style={[styles.stage, { width, height }]} accessibilityElementsHidden importantForAccessibility="no-hide-descendants">
       <Rays size={raySize} spin={spin} />
+      <View style={[{ position: 'absolute', width: glowSize, height: glowSize }, shift]} pointerEvents="none">
       <Animated.View style={[{ position: 'absolute', width: glowSize, height: glowSize }, glow]} pointerEvents="none">
         <Svg width={glowSize} height={glowSize}>
           <Defs>
@@ -190,6 +205,7 @@ export function PaywallHero({ width, height }: { width: number; height: number }
           <Circle cx={glowSize / 2} cy={glowSize / 2} r={glowSize / 2} fill="url(#glow)" />
         </Svg>
       </Animated.View>
+      </View>
 
       <FloatingCoin x={cx - medal * 1.35} y={cy - medal * 0.55} scale={coinScale * 0.85} delay={0} />
       <FloatingCoin x={cx + medal * 0.85} y={cy - medal * 0.75} scale={coinScale * 0.7} delay={700} />
@@ -200,7 +216,10 @@ export function PaywallHero({ width, height }: { width: number; height: number }
       <Sparkle x={cx - medal * 0.35} y={cy - medal * 0.85} size={10} delay={1600} />
       <Sparkle x={cx + medal * 1.5} y={cy + medal * 0.05} size={12} delay={2100} />
 
-      <Medallion size={medal} float={float} shine={shine} />
+      <View style={shift}>
+        <Medallion size={medal} float={float} shine={shine} />
+      </View>
+      {children}
     </View>
   );
 }

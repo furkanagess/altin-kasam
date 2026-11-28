@@ -25,6 +25,7 @@ export type AnalyticsEvent =
   | { name: 'notification_opened'; kind: string }
   | { name: 'weekly_summary_scheduled'; enabled: boolean }
   | { name: 'pro_restored' }
+  | { name: 'promo_redeemed'; months: number; days: number }
   | { name: 'screen_viewed'; path: string }
   | { name: 'prompt_shown'; kind: 'paywall' | 'review'; moment: string }
   | { name: 'onboarding_step'; step: number }

@@ -388,3 +388,16 @@ export type HomeWidgetProps = {
   /** Widget'a dokununca açılan derin bağlantı. */
   url: string;
 };
+
+/** @altinkasam_ Instagram reels'inin uygulamadaki bilgilendirici özeti (Topluluk sekmesi). */
+export type ReelSummary = {
+  id: string;
+  title: string;
+  /** Reels'te anlatılan ana noktalar; kartta en fazla 4 madde. */
+  points: string[];
+  publishedAt: string;
+  /** Instagram reels adresi; yoksa kart @altinkasam_ profiline götürür. */
+  reelUrl?: string;
+  /** Reels kapağı (9:16); yoksa şeritte başlıklı yer tutucu gösterilir. */
+  coverUrl?: string;
+};

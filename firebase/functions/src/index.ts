@@ -421,6 +421,214 @@ export const checkAlarms = onSchedule(
   },
 );
 
+// --- Günlük altın açılış / kapanış bildirimi -----------------------------------------------
+
+/**
+ * Günlük bildirime abone cihazlar: `pushSubscribers/{installId}`. Uygulama açılışta (en fazla günde
+ * bir) ve Ayarlar'daki anahtar değişince yazar; uzun süre açılmayan cihazlar `cleanupAlarms` ile silinir.
+ */
+const SUBSCRIBERS = 'pushSubscribers';
+/**
+ * Yeni haftalık analiz bildirimi (Pro): `weeklyAnalysisSubscribers/{installId}`. Uygulama yalnızca Pro
+ * aboneyken ve Ayarlar'daki anahtar açıkken kaydeder; Pro bitince ya da anahtar kapanınca siler.
+ */
+const WEEKLY_SUBSCRIBERS = 'weeklyAnalysisSubscribers';
+const PUSH_TOPICS: Record<string, string> = { daily: SUBSCRIBERS, weekly: WEEKLY_SUBSCRIBERS };
+const SUBSCRIBE_LIMIT_PER_INSTALL = 10;
+const SUBSCRIBE_LIMIT_PER_IP = 60;
+const NEW_SUBSCRIBERS_PER_HOUR = 2000;
+const STALE_SUBSCRIBER_DAYS = 60;
+/** Ekonomik takvim hatırlatmalarıyla aynı Android kanalı (varsayılan ses). */
+const BRIEF_CHANNEL_ID = 'price-alarms';
+/** Bildirimde kullanılan fiyat: gram altın (has, alış). */
+const BRIEF_ASSET = 'gram-24';
+
+type SubscriberDoc = { pushToken: string; enabled: boolean; updatedAt: string };
+
+/**
+ * Gövde: `{ installId, pushToken, enabled, topic? }`. `enabled: false` aboneliği siler. `topic`:
+ * `daily` (günlük altın bildirimi, varsayılan) ya da `weekly` (yeni haftalık analiz, Pro).
+ */
+export const pushSubscribe = onRequest({ cors: false, maxInstances: 5 }, async (req, res) => {
+  if (req.method !== 'POST') {
+    res.status(405).json({ error: 'method' });
+    return;
+  }
+  if ((req.rawBody?.length ?? 0) > 2048) {
+    res.status(413).json({ error: 'too_large' });
+    return;
+  }
+  const body = (req.body ?? {}) as Record<string, unknown>;
+  const { installId, pushToken, enabled } = body;
+  const collection = PUSH_TOPICS[body.topic === undefined ? 'daily' : String(body.topic)];
+  if (!collection || !isText(installId, 64) || !/^[\w-]{16,}$/.test(installId) || typeof enabled !== 'boolean') {
+    res.status(400).json({ error: 'invalid' });
+    return;
+  }
+  if (enabled && (!isText(pushToken, 200) || !/^Expo(nent)?PushToken\[.+\]$/.test(pushToken))) {
+    res.status(400).json({ error: 'token' });
+    return;
+  }
+  const [installOk, ipOk] = await Promise.all([
+    takeQuota(`sub_i_${installId}`, SUBSCRIBE_LIMIT_PER_INSTALL),
+    takeQuota(`sub_ip_${ipKey(req.ip)}`, SUBSCRIBE_LIMIT_PER_IP),
+  ]);
+  if (!installOk || !ipOk) {
+    res.status(429).json({ error: 'rate' });
+    return;
+  }
+  const ref = db.collection(collection).doc(installId);
+  if (!enabled) {
+    await ref.delete();
+    res.json({ ok: true });
+    return;
+  }
+  const exists = (await ref.get()).exists;
+  if (!exists && !(await takeQuota('sub_new_installs', NEW_SUBSCRIBERS_PER_HOUR))) {
+    logger.warn('pushSubscribe: saatlik yeni abone tavanı doldu');
+    res.status(429).json({ error: 'rate' });
+    return;
+  }
+  const doc: SubscriberDoc = { pushToken: pushToken as string, enabled: true, updatedAt: new Date().toISOString() };
+  await ref.set(doc);
+  res.json({ ok: true });
+});
+
+/** Pazartesi–cuma (İstanbul). Hafta sonu piyasa kapalı olduğundan açılış/kapanış bildirimi gönderilmez. */
+function isWeekdayIstanbul(now: Date): boolean {
+  const weekday = new Intl.DateTimeFormat('en-US', { timeZone: 'Europe/Istanbul', weekday: 'short' }).format(now);
+  return weekday !== 'Sat' && weekday !== 'Sun';
+}
+
+function istanbulDay(now: Date): string {
+  return new Intl.DateTimeFormat('en-CA', { timeZone: 'Europe/Istanbul' }).format(now); // YYYY-MM-DD
+}
+
+/** Tüm abonelere aynı bildirimi 100'lük paketlerle gönderir; kayıtsız cihazların aboneliğini siler. */
+async function broadcast(title: string, body: string, path: string, collection = SUBSCRIBERS): Promise<number> {
+  let sent = 0;
+  let last: string | undefined;
+  for (;;) {
+    let query = db.collection(collection).where('enabled', '==', true).orderBy('__name__').limit(500);
+    if (last) query = query.startAfter(last);
+    const snap = await query.get();
+    if (snap.empty) break;
+    last = snap.docs[snap.docs.length - 1].id;
+    const byToken = new Map<string, DocumentReference>();
+    for (const d of snap.docs) byToken.set((d.data() as SubscriberDoc).pushToken, d.ref);
+    const tokens = [...byToken.keys()];
+    for (let i = 0; i < tokens.length; i += 100) {
+      const chunk = tokens.slice(i, i + 100);
+      const messages = chunk.map((to) => ({ to, title, body, sound: 'default', channelId: BRIEF_CHANNEL_ID, data: { path } }));
+      try {
+        const res = await fetch(EXPO_PUSH_URL, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(messages),
+        });
+        if (!res.ok) {
+          logger.warn('broadcast: Expo push hatası', { status: res.status });
+          continue;
+        }
+        const { data } = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
+        const dead = (data ?? [])
+          .map((ticket, idx) => (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered' ? chunk[idx] : null))
+          .filter((t): t is string => t !== null);
+        await Promise.all(dead.map((t) => byToken.get(t)?.delete()));
+        sent += chunk.length - dead.length;
+      } catch (error) {
+        logger.warn('broadcast: gönderilemedi', { error: String(error) });
+      }
+    }
+    if (snap.size < 500) break;
+  }
+  return sent;
+}
+
+async function goldPrice(): Promise<number | null> {
+  for (let attempt = 0; attempt < 3; attempt += 1) {
+    const values = await fetchValues().catch(() => null);
+    const price = values?.[BRIEF_ASSET];
+    if (typeof price === 'number' && price > 0) return price;
+    await new Promise((r) => setTimeout(r, 20_000));
+  }
+  return null;
+}
+
+function formatTry(value: number): string {
+  return `${formatValue(value)} ₺`;
+}
+
+/** Hafta içi her sabah 09.00 (İstanbul): "Altın günü X ₺ ile açtı". Açılış fiyatı kapanış için saklanır. */
+export const dailyGoldOpen = onSchedule(
+  { schedule: '0 9 * * 1-5', timeZone: 'Europe/Istanbul', secrets: [ALARM_SERVER_SECRET], maxInstances: 1 },
+  async () => {
+    const now = new Date();
+    if (!isWeekdayIstanbul(now)) return;
+    const price = await goldPrice();
+    if (!price) {
+      logger.warn('dailyGoldOpen: fiyat alınamadı, bildirim gönderilmedi');
+      return;
+    }
+    await db.collection('meta').doc('dailyBrief').set({ day: istanbulDay(now), open: price }, { merge: true });
+    const sent = await broadcast('Altın güne başladı', `Gram altın günü ${formatTry(price)} ile açtı.`, '/?src=daily_open');
+    logger.info('dailyGoldOpen', { price, sent });
+  },
+);
+
+/** Hafta içi her akşam 23.00 (İstanbul): "Altın günü X ₺ ile kapadı" (+ açılışa göre değişim). */
+export const dailyGoldClose = onSchedule(
+  { schedule: '0 23 * * 1-5', timeZone: 'Europe/Istanbul', secrets: [ALARM_SERVER_SECRET], maxInstances: 1 },
+  async () => {
+    const now = new Date();
+    if (!isWeekdayIstanbul(now)) return;
+    const price = await goldPrice();
+    if (!price) {
+      logger.warn('dailyGoldClose: fiyat alınamadı, bildirim gönderilmedi');
+      return;
+    }
+    const state = ((await db.collection('meta').doc('dailyBrief').get()).data() ?? {}) as { day?: string; open?: number };
+    let change = '';
+    if (state.day === istanbulDay(now) && state.open) {
+      const pct = ((price - state.open) / state.open) * 100;
+      const sign = pct > 0 ? '+' : pct < 0 ? '−' : '';
+      change = ` Gün içi değişim: %${sign}${Math.abs(pct).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 })}.`;
+    }
+    const sent = await broadcast(
+      'Altın günü kapattı',
+      `Gram altın günü ${formatTry(price)} ile kapadı.${change}`,
+      '/?src=daily_close',
+    );
+    logger.info('dailyGoldClose', { price, sent });
+  },
+);
+
+/**
+ * Yeni haftalık analiz yayımlanınca (Firestore `weeklyAnalyses`, `published == true`) Pro abonelere
+ * bir kez bildirim: "Bu haftanın analizi yayında". Son bildirilen analiz `meta/weeklyAnalysisPush`
+ * belgesinde tutulur; ilk çalışmada yalnızca kaydedilir, eski analiz için bildirim gönderilmez.
+ */
+export const weeklyAnalysisPush = onSchedule({ schedule: 'every 30 minutes', maxInstances: 1 }, async () => {
+  const snap = await db.collection('weeklyAnalyses').where('published', '==', true).get();
+  const latest = snap.docs
+    .map((d) => ({ id: d.id, ...(d.data() as { weekStart?: string; summary?: string }) }))
+    .filter((a) => typeof a.weekStart === 'string')
+    .sort((a, b) => String(b.weekStart).localeCompare(String(a.weekStart)))[0];
+  if (!latest) return;
+  const metaRef = db.collection('meta').doc('weeklyAnalysisPush');
+  const last = ((await metaRef.get()).data() ?? {}) as { lastId?: string };
+  if (last.lastId === latest.id) return;
+  await metaRef.set({ lastId: latest.id, at: new Date().toISOString() });
+  if (!last.lastId) {
+    logger.info('weeklyAnalysisPush: ilk çalışma, yalnızca kaydedildi', { id: latest.id });
+    return;
+  }
+  const summary = typeof latest.summary === 'string' ? latest.summary.trim() : '';
+  const body = summary.length > 140 ? `${summary.slice(0, 137)}…` : summary || 'Altın ve gümüş için bu haftanın yol haritası hazır.';
+  const sent = await broadcast('Haftalık analiz yayında', body, `/analysis/${latest.id}?src=weekly_push`, WEEKLY_SUBSCRIBERS);
+  logger.info('weeklyAnalysisPush', { id: latest.id, sent });
+});
+
 async function deleteAll(query: Query): Promise<number> {
   let deleted = 0;
   for (;;) {
@@ -446,7 +654,13 @@ export const cleanupAlarms = onSchedule({ schedule: 'every 24 hours', maxInstanc
     alarms.where('triggeredAt', '==', null).where('syncedAt', '<', new Date(now - STALE_PENDING_DAYS * DAY_MS).toISOString()),
   );
   const counters = await deleteAll(db.collection(RATE_COLLECTION).where('windowStart', '<', now - 2 * HOUR_MS));
-  logger.info('temizlik', { triggered, stale, counters });
+  const subscribers = await deleteAll(
+    db.collection(SUBSCRIBERS).where('updatedAt', '<', new Date(now - STALE_SUBSCRIBER_DAYS * DAY_MS).toISOString()),
+  );
+  const weeklySubscribers = await deleteAll(
+    db.collection(WEEKLY_SUBSCRIBERS).where('updatedAt', '<', new Date(now - STALE_SUBSCRIBER_DAYS * DAY_MS).toISOString()),
+  );
+  logger.info('temizlik', { triggered, stale, counters, subscribers, weeklySubscribers });
 });
 
 /**
@@ -669,5 +883,205 @@ export const support = onRequest(
       logger.error('support: mail gönderilemedi', { id: ref.id, error: String(error) });
     }
     res.json({ ok: true });
+  },
+);
+
+// --- Hediye kodu (redeem code) --------------------------------------------------------------
+
+/**
+ * RevenueCat gizli (secret) API anahtarı, v1. Promosyon Pro'su yalnızca sunucudan verilebilir.
+ * Kurulum: `firebase functions:secrets:set REVENUECAT_SECRET_KEY` (RevenueCat → Project settings → API keys).
+ */
+const REVENUECAT_SECRET_KEY = defineSecret('REVENUECAT_SECRET_KEY');
+/** Uygulamadaki `PREMIUM_ENTITLEMENT` ile aynı olmalı. */
+const REVENUECAT_ENTITLEMENT = defineString('REVENUECAT_ENTITLEMENT', { default: 'premium' });
+const REVENUECAT_API = 'https://api.revenuecat.com/v1';
+
+const PROMO_COLLECTION = 'promoCodes';
+/** Kaba kuvvetle kod denemeye karşı: kurulum ve IP başına saatlik deneme sınırı. */
+const REDEEM_LIMIT_PER_INSTALL = 10;
+const REDEEM_LIMIT_PER_IP = 30;
+const PROMO_CODE_RE = /^[A-Z0-9-]{4,32}$/;
+/** RevenueCat kimliği: anonim `$RCAnonymousID:…` ya da bağlı hesapta Firebase uid. */
+const APP_USER_ID_RE = /^[\w$:.-]{1,128}$/;
+
+/**
+ * Firebase konsolunda elle oluşturulan kod belgesi: `promoCodes/{KOD}` (belge kimliği BÜYÜK harf).
+ * - `months` (sayı): kaç aylık Pro verilir. Ya da `days` (sayı) ile gün cinsinden.
+ * - `maxUses` (sayı): toplam kaç kullanıcı kullanabilir.
+ * - `expiresAt` (timestamp ya da ISO metin): bu andan sonra kod kullanılamaz. Boşsa süresiz.
+ * - `active` (boolean, isteğe bağlı): `false` ise kod kapalıdır.
+ * - `usedCount` (sayı): sunucu tutar; oluştururken 0 yazılabilir ya da hiç yazılmaz.
+ * - `note` (metin, isteğe bağlı): kendi notun (kime / hangi kampanya).
+ */
+type PromoCodeDoc = {
+  months?: number;
+  days?: number;
+  maxUses?: number;
+  usedCount?: number;
+  expiresAt?: { toMillis(): number } | string | null;
+  active?: boolean;
+};
+
+type RedeemError = 'invalid' | 'not_found' | 'inactive' | 'expired' | 'used_up' | 'already_used';
+
+class RedeemFailure extends Error {
+  constructor(readonly code: RedeemError) {
+    super(code);
+  }
+}
+
+function expiryMs(value: PromoCodeDoc['expiresAt']): number | null {
+  if (!value) return null;
+  if (typeof value === 'string') {
+    const ms = Date.parse(value);
+    return Number.isFinite(ms) ? ms : null;
+  }
+  return typeof value.toMillis === 'function' ? value.toMillis() : null;
+}
+
+/** Ay eklemede takvim ayı kullanılır (31 Ocak + 1 ay → 28/29 Şubat değil, ayın son günü). */
+function addPeriod(fromMs: number, months: number, days: number): number {
+  const d = new Date(fromMs);
+  if (months > 0) {
+    const day = d.getUTCDate();
+    d.setUTCDate(1);
+    d.setUTCMonth(d.getUTCMonth() + months);
+    const lastDay = new Date(Date.UTC(d.getUTCFullYear(), d.getUTCMonth() + 1, 0)).getUTCDate();
+    d.setUTCDate(Math.min(day, lastDay));
+  }
+  return d.getTime() + days * DAY_MS;
+}
+
+async function revenueCat<T>(path: string, init: { method: 'GET' | 'POST'; body?: unknown }): Promise<T> {
+  const res = await fetch(`${REVENUECAT_API}${path}`, {
+    method: init.method,
+    headers: {
+      Authorization: `Bearer ${REVENUECAT_SECRET_KEY.value()}`,
+      'Content-Type': 'application/json',
+    },
+    body: init.body === undefined ? undefined : JSON.stringify(init.body),
+    signal: AbortSignal.timeout(15_000),
+  });
+  if (!res.ok) throw new Error(`RevenueCat ${init.method} ${path}: HTTP ${res.status} ${await res.text().catch(() => '')}`);
+  return (await res.json()) as T;
+}
+
+type RcSubscriber = {
+  subscriber?: { entitlements?: Record<string, { expires_date?: string | null; product_identifier?: string }> };
+};
+
+/** Kullanıcının hâlâ süren promosyon Pro'su varsa bitişi; yeni süre onun üstüne eklenir. */
+async function activePromoEndMs(appUserId: string, entitlement: string): Promise<number | null> {
+  const data = await revenueCat<RcSubscriber>(`/subscribers/${encodeURIComponent(appUserId)}`, { method: 'GET' });
+  const ent = data.subscriber?.entitlements?.[entitlement];
+  if (!ent?.expires_date || !ent.product_identifier?.startsWith('rc_promo')) return null;
+  const ms = Date.parse(ent.expires_date);
+  return Number.isFinite(ms) && ms > Date.now() ? ms : null;
+}
+
+/**
+ * Hediye kodunu kullanır. Gövde: `{ code, appUserId, installId }`. Kod geçerliyse kullanıcının RevenueCat
+ * kaydına koddaki süre kadar promosyon Pro'su (entitlement) verilir; süre bitince RevenueCat kendisi kapatır.
+ * Aynı kod aynı kullanıcı ya da aynı kurulum tarafından ikinci kez kullanılamaz.
+ *
+ * Yanıt: `{ ok: true, until, months, days }` ya da `{ ok: false, error }` (`RedeemError`, `rate`, `server`).
+ */
+export const redeemCode = onRequest(
+  { cors: true, maxInstances: 5, secrets: [REVENUECAT_SECRET_KEY] },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ ok: false, error: 'method' });
+      return;
+    }
+    const body = (req.body ?? {}) as Record<string, unknown>;
+    const code = typeof body.code === 'string' ? body.code.replace(/\s+/g, '').toUpperCase() : '';
+    const appUserId = body.appUserId;
+    const installId = body.installId;
+    if (
+      !PROMO_CODE_RE.test(code) ||
+      typeof appUserId !== 'string' ||
+      !APP_USER_ID_RE.test(appUserId) ||
+      !isText(installId, 64) ||
+      !/^[\w-]{16,}$/.test(installId)
+    ) {
+      res.status(400).json({ ok: false, error: 'invalid' });
+      return;
+    }
+
+    const [installOk, ipOk] = await Promise.all([
+      takeQuota(`redeem_i_${installId}`, REDEEM_LIMIT_PER_INSTALL),
+      takeQuota(`redeem_ip_${ipKey(req.ip)}`, REDEEM_LIMIT_PER_IP),
+    ]);
+    if (!installOk || !ipOk) {
+      res.status(429).json({ ok: false, error: 'rate' });
+      return;
+    }
+
+    const codeRef = db.collection(PROMO_COLLECTION).doc(code);
+    const redemptionRef = codeRef.collection('redemptions').doc(appUserId);
+    const entitlement = REVENUECAT_ENTITLEMENT.value();
+
+    // 1) Hakkı ayır: sayaç artar, kullanım kaydı "pending" yazılır (eşzamanlı isteklerde sınır aşılmaz).
+    let months = 0;
+    let days = 0;
+    try {
+      await db.runTransaction(async (tx) => {
+        const [snap, mine, sameInstall] = await Promise.all([
+          tx.get(codeRef),
+          tx.get(redemptionRef),
+          tx.get(codeRef.collection('redemptions').where('installId', '==', installId).limit(1)),
+        ]);
+        if (!snap.exists) throw new RedeemFailure('not_found');
+        const promo = snap.data() as PromoCodeDoc;
+        if (promo.active === false) throw new RedeemFailure('inactive');
+        const expires = expiryMs(promo.expiresAt);
+        if (expires !== null && Date.now() > expires) throw new RedeemFailure('expired');
+        months = Math.max(0, Math.floor(Number(promo.months) || 0));
+        days = Math.max(0, Math.floor(Number(promo.days) || 0));
+        if (months === 0 && days === 0) throw new RedeemFailure('inactive');
+        if (mine.exists || !sameInstall.empty) throw new RedeemFailure('already_used');
+        const used = Number(promo.usedCount) || 0;
+        const maxUses = Number(promo.maxUses);
+        if (Number.isFinite(maxUses) && used >= maxUses) throw new RedeemFailure('used_up');
+        tx.update(codeRef, { usedCount: FieldValue.increment(1) });
+        tx.set(redemptionRef, {
+          appUserId,
+          installId,
+          status: 'pending',
+          redeemedAt: new Date().toISOString(),
+        });
+      });
+    } catch (error) {
+      if (error instanceof RedeemFailure) {
+        res.status(error.code === 'not_found' ? 404 : 409).json({ ok: false, error: error.code });
+        return;
+      }
+      logger.error('redeemCode: transaction', { code, error: String(error) });
+      res.status(500).json({ ok: false, error: 'server' });
+      return;
+    }
+
+    // 2) RevenueCat'te Pro'yu ver; olmazsa ayrılan hak geri bırakılır.
+    try {
+      const base = (await activePromoEndMs(appUserId, entitlement)) ?? Date.now();
+      const until = addPeriod(base, months, days);
+      await revenueCat(
+        `/subscribers/${encodeURIComponent(appUserId)}/entitlements/${encodeURIComponent(entitlement)}/promotional`,
+        { method: 'POST', body: { end_time_ms: until } },
+      );
+      await redemptionRef.update({ status: 'granted', grantedUntil: new Date(until).toISOString() });
+      logger.info('redeemCode: verildi', { code, appUserId, until: new Date(until).toISOString() });
+      res.json({ ok: true, until: new Date(until).toISOString(), months, days });
+    } catch (error) {
+      logger.error('redeemCode: RevenueCat', { code, appUserId, error: String(error) });
+      await db
+        .runTransaction(async (tx) => {
+          tx.update(codeRef, { usedCount: FieldValue.increment(-1) });
+          tx.delete(redemptionRef);
+        })
+        .catch((e: unknown) => logger.error('redeemCode: geri alma', { code, error: String(e) }));
+      res.status(502).json({ ok: false, error: 'server' });
+    }
   },
 );

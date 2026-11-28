@@ -10,7 +10,7 @@ ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `Por
 ## Molecules (`src/widgets/molecules/`)
 - Fiyat: `ExpandablePriceRow` (Piyasa satırı), `PriceRow`, `PriceTimestamp`, `UnitSwitcher` (gram/ons), `CurrencySwitcher`
 - Kart/liste: `GoldAssetCard`, `OtherAssetCard`, `EconomicEventRow`, `SectionHeader`, `EmptyState`, `VaultEmptyState`, `ScrollRow`
-- Girdi: `QuantityStepper`, `CardQuantityControl`, `FilterButton`, `TopTabs`, `HashtagChip`, `FollowButton`
+- Girdi: `QuantityStepper`, `CardQuantityControl`, `TopTabs`, `HashtagChip`
 - Pro: `PremiumBlur` (bulanık içerik), `PremiumLock`
 - Diğer: `AlarmButton`, `InfoButton`, `FullscreenButton`, `HeaderActions` (sekme header sağı), `SentimentBadge`, `SignalGauge` (ibre), `ReportBadge`
 - Web: `WideColumns` (geniş ekranda iki sütun)
@@ -23,8 +23,9 @@ ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `Por
 | `MarketTicker` | Kayan fiyat şeridi |
 | `AddHoldingFab` | Yüzen "Varlık ekle" butonu (kök layout'ta) |
 | `HoldingListItem`, `GoalCard`, `GoalForm`, `PortfolioShareCard`, `VaultDropAnimation` | Kasam |
-| `PostCard`, `InsightCard`, `FilterSheet`, `InfoSheet` | Topluluk / bilgi sheet |
+| `InsightCard`, `InfoSheet` | Topluluk beklentisi (Topluluk sekmesi) / bilgi sheet |
 | `WeeklyAnalysisCard`, `EconomicCalendarList`, `CalendarPremiumTeaser` | Analiz |
+| `ReelsSection`, `ReelFeaturedCard`, `ReelTile` (`ReelTileSkeleton`) | Analiz: son reels kartı + kapak ızgarası; görülmemiş kapak altın çerçeveli |
 | `PaywallHero`, `PaywallFeatureMarquee` | Paywall |
 | `OnboardingDemos` (~1000) | Onboarding hareketli demoları |
 | `TourOverlay` | Spotlight tur katmanı |

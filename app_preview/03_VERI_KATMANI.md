@@ -7,7 +7,7 @@
 | `market/MarketProvider.tsx` (en büyük, ~500 satır) | `useMarketViewModel`, `useMarketChart` | Canlı fiyat polling (açıkken `POLL_INTERVAL_MS`, piyasa kapalıyken seyrek), para birimi/periyot, metal grafiği serileri |
 | `market/useCurrencySwitcher.ts` | `useCurrencySwitcher`, `useChartCurrencySwitcher`, `useBrentCurrencySwitcher` | TL/USD/EUR seçimi (ücretsizde yalnız TL) |
 | `market/useGoldRateChart.ts` | `useGoldRateChart(assetId)` | Altın çeşidi grafiği (`gold/[id]`) |
-| `market/useGoldSilverRatioChart.ts` | `useGoldSilverRatioChart` | Rasyo grafiği (Analiz) |
+| `market/useGoldSilverRatioChart.ts` | `useGoldSilverRatioChart` | Rasyo grafiği (Piyasa, Altın/Gümüş sekmesi) |
 | `market/useMarketTicker.ts` | `useMarketTicker` | Üst kayan şerit |
 | `portfolio/PortfolioProvider.tsx` | `usePortfolioViewModel` | Holdings CRUD, değerleme, pozisyonlar, dağılım |
 | `portfolio/usePortfolioChart.ts` | `usePortfolioChart` | Toplam varlık grafiği (`portfolioRepository.valueSeries`) |
@@ -15,12 +15,11 @@
 | `alarm/useAlarmPrices.ts` | `useAlarmPrices` | Alarm varlıklarının güncel değerleri |
 | `goal/GoalProvider.tsx` | `useGoal` | Hedef + `onboardingDone` |
 | `goal/useGoalProgress.ts` | `useGoalProgress`, `useGramAskPrice` | Hedef ilerlemesi |
-| `community/CommunityProvider.tsx` | `useCommunityViewModel` | Akış yükleme, filtreler, okunma, gün değişince yenileme |
-| `community/useArticleSummary.ts` | `useArticleSummary(url)` | `/api/article` önizlemesi |
 | `insight/useMarketInsights.ts` | `useMarketInsights` | Duygu/sinyal (insightRepository) |
 | `analysis/EconomicCalendarProvider.tsx` | `useEconomicCalendar` | Takvim, otomatik yenileme, hatırlatmalar |
 | `analysis/useEconomicReport.ts` | `useEconomicReport(id)` | Olay raporu |
 | `analysis/useWeeklyAnalyses.ts` | `useWeeklyAnalyses` | Haftalık analiz listesi |
+| `community/useReelSummaries.ts` | `useReelSummaries` | Reels özetleri listesi |
 | `subscription/SubscriptionProvider.tsx` | `useSubscription` | RevenueCat durumu, paketler, satın alma/geri yükleme |
 | `subscription/useProGate.ts` | `useProGate(feature)` | Ücretsiz kullanım sayacı + paywall'a yönlendirme |
 | `account/AccountProvider.tsx` | `useAccount` | Google/Apple bağlama, yedekleme/geri yükleme |
@@ -41,8 +40,12 @@
 | `insightRepository.ts` (~250) | Kurala dayalı duygu analizi (sözlük `constants/insights.ts`) |
 | `economicCalendarRepository.ts`, `economicReportRepository.ts` | Takvim ve rapor (altın/gümüş yorum kuralları) |
 | `weeklyAnalysisRepository.ts` | Haftalık analizler |
+| `weeklyAnalysisAlertRepository.ts` | Yeni haftalık analiz push aboneliği (Pro) |
+| `reelSummaryRepository.ts` | @altinkasam_ reels özetleri (Analiz) ve görülenler (`seenReelRepository`) |
 | `weeklySummaryRepository.ts` | Pazar akşamı kasa özeti bildirimi |
-| `communityRepository.ts`, `articleRepository.ts`, `readPostRepository.ts`, `sourceFollowRepository.ts` | Akış, haber önizleme, okunanlar, takip edilen kaynaklar |
+| `dailyBriefRepository.ts` | Günlük altın açılış/kapanış push aboneliği (Firebase `pushSubscribe`) |
+| `promoCodeRepository.ts` | Hediye kodu: RevenueCat kimliğiyle `promoCodeDatasource` → Firebase `redeemCode` |
+| `communityRepository.ts` | Yayıncı RSS haberleri (topluluk beklentisi analizi) |
 | `subscriptionRepository.ts`, `freeUsageRepository.ts`, `trialReminderRepository.ts` | Abonelik, ücretsiz kullanım sayaçları, deneme hatırlatması |
 | `accountRepository.ts` | Hesap yedeği (`ACCOUNT_SYNC_KEYS` → bulut) |
 | `homeWidgetRepository.ts` | Widget seçimi + snapshot |
@@ -61,7 +64,7 @@
 - **Satın alma:** `purchasesDatasource.ts` (RevenueCat)
 - **Hesap:** `firebaseAuthDatasource.ts`, `socialSignInDatasource.ts`, `accountBackupDatasource.ts`
 - **Ölçüm:** `analyticsDatasource.ts` (PostHog + Firebase olayları), `crashDatasource.ts` (Crashlytics), `conversionDatasource.ts`, `engagementDatasource.ts`
-- **Diğer:** `reviewDatasource.ts` (mağaza puanı), `feedbackDatasource.ts`, `supportDatasource.ts`, `fileShareDatasource.ts`, `homeWidgetDatasource.ts`, `promptsDatasource.ts`
+- **Diğer:** `reviewDatasource.ts` (mağaza puanı), `feedbackDatasource.ts`, `supportDatasource.ts`, `promoCodeDatasource.ts`, `fileShareDatasource.ts`, `homeWidgetDatasource.ts`, `promptsDatasource.ts`
 
 ## Sabitler (`src/core/constants/`) — iş kuralları burada
 

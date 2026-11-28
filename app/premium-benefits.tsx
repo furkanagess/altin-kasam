@@ -99,12 +99,12 @@ export default function PremiumBenefitsScreen() {
       action: { label: 'Topluluk beklentisi', href: '/insight' },
     },
     vaultExport: {
-      usage: 'CSV dışa aktarma ve paylaşım görseli sınırsız açık.',
+      usage: 'CSV dışa aktarma sınırsız açık.',
       inUse: false,
       action: { label: 'Kasam', href: '/portfolio' },
     },
     weekly: {
-      usage: 'Güncel ve bir önceki haftanın analiz raporları Analiz sekmesinde açık.',
+      usage: 'Bu haftanın analizi, seviye alarmları, canlı seviye takibi ve yeni analiz bildirimi açık.',
       inUse: false,
       action: { label: 'Haftalık analiz', href: '/analytics' },
     },

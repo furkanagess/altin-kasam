@@ -173,5 +173,14 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
     if (await Purchases.isAnonymous()) return;
     await Purchases.logOut();
   }
+
+  async appUserId(): Promise<string | null> {
+    return (await Purchases.getAppUserID()) || null;
+  }
+
+  async refresh(): Promise<boolean> {
+    await Purchases.invalidateCustomerInfoCache();
+    return hasPremium(await Purchases.getCustomerInfo());
+  }
 }
 

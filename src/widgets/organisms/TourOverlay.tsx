@@ -189,6 +189,9 @@ export function TourOverlay() {
       show(BRENT);
       await wait(850, timers);
       if (!alive) return;
+      show('ratio');
+      await wait(850, timers);
+      if (!alive) return;
       show(MetalSymbol.XAU);
     };
     void run();

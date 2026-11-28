@@ -86,6 +86,20 @@ function CheckIcon({ color, size = 14 }: { color: string; size?: number }) {
   );
 }
 
+function GiftIcon({ color }: { color: string }) {
+  return (
+    <Svg width={17} height={17} viewBox="0 0 24 24" fill="none">
+      <Path d="M3.5 8.5h17v4h-17zM5 12.5h14V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM12 8.5V21" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <Path
+        d="M12 8.5S10.8 4 8.2 4a2.2 2.2 0 0 0 0 4.5H12zm0 0s1.2-4.5 3.8-4.5a2.2 2.2 0 0 1 0 4.5H12z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
+    </Svg>
+  );
+}
+
 function CloseIcon({ color }: { color: string }) {
   return (
     <Svg width={16} height={16} viewBox="0 0 24 24" fill="none">
@@ -303,6 +317,17 @@ export default function PaywallScreen() {
             <Animated.View entering={FadeIn.duration(400)} style={styles.demoChip}>
               <Text style={styles.demoChipText}>ÖNİZLEME</Text>
             </Animated.View>
+          ) : configured ? (
+            // Ödeme ekranının yerine açılır: kod kullanılınca geri dönüş önceki ekrana olur.
+            <Pressable
+              onPress={busy ? undefined : () => router.replace('/redeem')}
+              hitSlop={12}
+              style={({ pressed }) => [styles.close, styles.gift, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Hediye kodu kullan"
+            >
+              <GiftIcon color={colors.brand.goldDeep} />
+            </Pressable>
           ) : null}
         </View>
         <AppText variant="h1" style={styles.topTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -484,6 +509,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.surface.muted,
   },
+  gift: { backgroundColor: colors.surface.goldTint },
   pressed: { opacity: 0.6 },
   demoChip: {
     paddingHorizontal: 10,

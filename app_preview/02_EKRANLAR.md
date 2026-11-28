@@ -13,8 +13,8 @@ Header sağı `HeaderActions` (ayarlar, destek vb.). Geniş web'de tab bar gizli
 | Dosya | Sekme | İçerik | Ana bağımlılık |
 |---|---|---|---|
 | `index.tsx` | **Piyasa** (açılış) | Altın/gümüş/platin/paladyum, altın çeşitleri, döviz; genişleyen fiyat satırları, metal grafiği, Brent, ticker | `useMarketViewModel`, `useMarketChart`, `ExpandablePriceRow`, `PriceChart`, `MarketTicker` |
-| `analytics.tsx` | **Analiz** | Altın/Gümüş rasyosu, haftalık analiz kartları, ekonomik takvim özeti | `useGoldSilverRatioChart`, `useWeeklyAnalyses`, `useEconomicCalendar` |
-| `community.tsx` | **Topluluk** | Bugünkü altın/gümüş haber+gönderi akışı, filtre sheet, topluluk beklentisi kartı | `useCommunityViewModel`, `useMarketInsights`, `FilterSheet`, `PostCard`, `InsightCard` |
+| `analytics.tsx` | **Analiz** | Ekonomik takvim özeti, haftalık analiz kartları, "Altın Kasam’dan" reels özetleri | `useWeeklyAnalyses`, `useEconomicCalendar`, `useReelSummaries` (`ReelsSection`) |
+| `community.tsx` | **Topluluk** | Topluluk beklentisi kartı (Pro) + günün altın/gümüş haber akışı, filtreler, kaynak takibi | `useCommunityViewModel`, `useMarketInsights`, `PostCard`, `FilterSheet` |
 | `portfolio.tsx` | **Kasam** | Hedef şeridi, toplam varlık grafiği, kâr/zarar özeti, pozisyonlar, dağılım | `usePortfolioViewModel`, `usePortfolioChart`, `useGoalProgress`, `GoalCard`, `HoldingListItem` |
 
 ## Diğer rotalar
@@ -27,19 +27,20 @@ Header sağı `HeaderActions` (ayarlar, destek vb.). Geniş web'de tab bar gizli
 | `position/[assetId].tsx` | Bir birimin tüm alımları, ortalama maliyet, alım silme | Kasam pozisyon satırı |
 | `holding/[id].tsx` | Tek alım detayı | Şu an kodda hiçbir yerden `push` edilmiyor (eski rota; yerini `position/[assetId]` aldı) |
 | `share-vault.tsx` | Kasayı görsel olarak paylaşma (`PortfolioShareCard`, view-shot) | Kasam |
-| `alarm.tsx` | Fiyat alarmı kur/düzenle/sil (hedef fiyat ya da %), `?assetId=` (kasa toplamı ve rasyo dahil) | Piyasa satırı, metal/gold detay, Kasam, Analiz rasyo |
+| `alarm.tsx` | Fiyat alarmı kur/düzenle/sil (hedef fiyat ya da %), `?assetId=` (kasa toplamı ve rasyo dahil) | Piyasa satırı, metal/gold detay, Kasam, Piyasa Altın/Gümüş sekmesi |
 | `metal/[symbol].tsx` | Metal detay: büyük grafik, `PriceStatsTable`, Ekle/Alarm | Piyasa metal grafiği |
 | `gold/[id].tsx` | Altın çeşidi detayı (grafik, ekle, alarm) | Piyasa altın satırı |
 | `analysis/[id].tsx` | Haftalık analiz tam metni (beklenti, seviyeler, bölümler) | Analiz sekmesi |
 | `calendar.tsx` | Tüm ekonomik takvim (Pro: yaklaşanlar + hatırlatma) | Analiz sekmesi |
 | `economic-event/[id].tsx` | Açıklanan olay raporu (sonuç, beklenti, altın/gümüş etkisi, Fed tonu) | Takvim/Analiz satırı |
 | `insight.tsx` | Topluluk beklentisi detayı, `?topic=gold|silver` (Pro) | Topluluk kartı |
-| `post/[id].tsx` | Haber/gönderi detayı (`og:description` önizleme) | Topluluk akışı |
-| `reader.tsx` | Uygulama içi tarayıcı (`?url=&title=`) | post, economic-event |
-| `sources.tsx` | Haber kaynaklarını takip et (bildirim) | Topluluk, Ayarlar |
+| `reels.tsx` | Tüm reels özetleri ızgarası (`ReelsSection`) | Analiz "Tümünü gör" |
+| `reel/[id].tsx` | Reels özeti: kapak, numaralı maddeler, Instagram'da izle, diğer özetler | Analiz "Altın Kasam'dan" bölümü |
+| `reader.tsx` | Uygulama içi tarayıcı (`?url=&title=`) | insight (haber başlıkları), economic-event |
 | `data-sources.tsx` | Tüm veri kaynakları + FRED bildirimi | Ayarlar |
 | `settings.tsx` | Görünüm, yazı boyutu, Pro, widget, hesap, bildirim tercihleri, destek, yasal | `HeaderActions` |
 | `support.tsx` | Destek/geri bildirim formu (Firebase `support` fonksiyonu) | Header destek butonu, Ayarlar |
+| `redeem.tsx` | Hediye kodu girişi → süreli Pro (Firebase `redeemCode` → RevenueCat promosyon) | Ayarlar › Üyelik, Paywall alt bağlantı |
 | `paywall.tsx` | Pro satın alma ekranı (`?reason=` → `PAYWALL_REASON_TEXT`), demo paketler | `useProGate`, kilitli öğeler |
 | `premium-benefits.tsx` | Pro'nun açtıkları + kullanıcının kullanım durumu | Ayarlar (Pro iken) |
 | `manage-subscription.tsx` | Abonelik yönetimi | Ayarlar, premium-benefits |

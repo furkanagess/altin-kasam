@@ -34,7 +34,8 @@ sanal altın portföyü ("Kasam"), fiyat alarmları, haftalık analiz + ekonomik
 | Alarm | `app/alarm.tsx`, `src/viewmodels/alarm/AlarmProvider.tsx`, `src/data/repositories/alarmRepository.ts`, `firebase/functions/src/index.ts` (`syncAlarms`, `checkAlarms`) |
 | Analiz sekmesi / haftalık analiz | `app/(tabs)/analytics.tsx`, `app/analysis/[id].tsx`, `firebase/public/weekly-analyses.json` |
 | Ekonomik takvim / rapor | `app/calendar.tsx`, `app/economic-event/[id].tsx`, `src/server/economicCalendar*.ts`, `EconomicCalendarProvider.tsx` |
-| Topluluk akışı, haber | `app/(tabs)/community.tsx`, `CommunityProvider.tsx`, `liveCommunityDatasource.ts`, `src/core/constants/community.ts` |
+| Topluluk (haber akışı) | `app/(tabs)/community.tsx`, `CommunityProvider.tsx`, `app/post/[id].tsx`, `app/sources.tsx` |
+| Reels özetleri (Analiz) | `ReelsSection.tsx`, `app/reel/[id].tsx`, `useReelSummaries.ts`, `firebase/public/reels.json` |
 | Topluluk beklentisi (duygu analizi) | `app/insight.tsx`, `src/data/repositories/insightRepository.ts`, `src/core/constants/insights.ts` |
 | Pro / paywall / abonelik | `app/paywall.tsx`, `src/core/constants/premium.ts`, `SubscriptionProvider.tsx`, `useProGate.ts`, `purchasesDatasource.ts` |
 | Ayarlar | `app/settings.tsx` |

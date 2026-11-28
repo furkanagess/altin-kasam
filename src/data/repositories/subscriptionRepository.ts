@@ -53,6 +53,14 @@ export class SubscriptionRepository {
     return this.datasource.reset();
   }
 
+  appUserId(): Promise<string | null> {
+    return this.datasource.appUserId();
+  }
+
+  refresh(): Promise<boolean> {
+    return this.datasource.refresh();
+  }
+
   simulatePremium(premium: boolean) {
     if (this.canSimulate) (this.datasource as PreviewPurchasesDatasource).simulate(premium);
   }

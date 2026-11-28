@@ -6,9 +6,9 @@ import React from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Circle, Path } from 'react-native-svg';
 
-function CrownIcon({ color, filled }: { color: string; filled: boolean }) {
+export function CrownIcon({ color, filled, size = 16 }: { color: string; filled: boolean; size?: number }) {
   return (
-    <Svg width={16} height={16} viewBox="0 0 24 24">
+    <Svg width={size} height={size} viewBox="0 0 24 24">
       <Path
         d="M3 17 4.5 7l5 4.5L12 5l2.5 6.5 5-4.5L21 17Z"
         fill={filled ? color : 'none'}
