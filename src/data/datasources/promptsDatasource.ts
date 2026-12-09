@@ -1,7 +1,25 @@
 import { engagementDatasource } from '@/src/data/datasources/engagementDatasource';
 
 /** Kullanıcının değer gördüğü anlar. Yalnızca bu anlarda paywall ya da puan isteği düşünülür. */
-export type ValueMoment = 'holding_added' | 'alarm_created' | 'alarm_triggered';
+export type ValueMoment =
+  | 'holding_added'
+  | 'alarm_created'
+  | 'alarm_triggered'
+  /** Kasa kârı yeni bir eşiği (`PROFIT_MILESTONES`) geçti. */
+  | 'vault_profit'
+  /** Birikim hedefi yarıya geldi ya da tamamlandı. */
+  | 'goal_milestone'
+  /** Kasa görseli (tutarsız) paylaşıldı: kullanıcı kasasıyla gurur duyuyor. */
+  | 'vault_shared'
+  /** Gram altında günlük sert hareket; kullanıcı "şimdi ne olacak?" diye bakıyor. */
+  | 'big_move';
+
+/** Kutlanan kasa kârı eşikleri (%). */
+export const PROFIT_MILESTONES = [5, 10, 20, 35, 50, 75, 100] as const;
+/** Kutlanan hedef ilerleme eşikleri (0…1). */
+export const GOAL_MILESTONES = [0.5, 1] as const;
+/** Gram altında bu kadar (%) ve üzeri günlük değişim sert hareket sayılır. */
+export const BIG_MOVE_PERCENT = 2;
 export type PromptDecision = 'paywall' | 'review' | null;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -12,7 +30,7 @@ export const PROMPT_RULES = {
   minSessions: 3,
   minInstallAgeDays: 2,
   /** Pro tanıtımı: en çok bu kadar kez ve iki gösterim arasında en az bu kadar gün. */
-  maxSoftPaywalls: 3,
+  maxSoftPaywalls: 5,
   paywallCooldownDays: 7,
   /** Puan isteği, son paywall'dan bu kadar gün sonra. */
   reviewAfterPaywallDays: 1,
@@ -42,15 +60,22 @@ export async function decideAtMoment(moment: ValueMoment, isPremium: boolean): P
 
   const reviewMoment =
     moment === 'alarm_triggered' ||
+    moment === 'vault_profit' ||
+    moment === 'goal_milestone' ||
     (moment === 'holding_added' && state.holdingsAdded >= PROMPT_RULES.reviewMinHoldings);
   if (!state.reviewAsked && reviewMoment && sinceLastPaywallDays >= PROMPT_RULES.reviewAfterPaywallDays) {
     return 'review';
   }
 
-  // Alarmın çaldığı an en yüksek niyet anıdır: kullanıcı alarmın işe yaradığını o an görür.
+  // Alarmın çaldığı, kasanın kâra geçtiği, hedefin yaklaştığı anlar en yüksek niyet anlarıdır:
+  // kullanıcı uygulamanın işe yaradığını o an hisseder.
   const paywallMoment =
     moment === 'alarm_created' ||
     moment === 'alarm_triggered' ||
+    moment === 'vault_profit' ||
+    moment === 'goal_milestone' ||
+    moment === 'vault_shared' ||
+    moment === 'big_move' ||
     (moment === 'holding_added' && state.holdingsAdded >= PROMPT_RULES.paywallMinHoldings);
   if (
     !isPremium &&

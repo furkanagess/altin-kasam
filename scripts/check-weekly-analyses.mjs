@@ -1,69 +1,60 @@
 #!/usr/bin/env node
 /**
- * Haftalık analiz dosyasını Firebase'e yüklemeden önce denetler. Uygulama hatalı kaydı sessizce
- * atlar (`RemoteWeeklyAnalysisDatasource`); burada aynı kurallar hatayla bildirilir.
+ * Haftalık analizleri, uygulamanın ayrıştırıcısıyla (src/data/datasources/weeklyAnalysisDatasource.ts)
+ * aynı kurallarla denetler. Uygulama bozuk kaydı ve eksik alanlı öğeyi sessizce atladığı için
+ * hatalar ancak burada görünür.
  *
- * Kullanım: npm run weekly:check [-- dosya.json]
+ *   node scripts/check-weekly-analyses.mjs            # firebase/public/weekly-analyses.json
+ *   node scripts/check-weekly-analyses.mjs dosya.json # tek belge ya da dizi
  */
-import fs from 'node:fs';
+import { readFileSync } from 'node:fs';
 
 const file = process.argv[2] ?? 'firebase/public/weekly-analyses.json';
-const DIRECTIONS = ['up', 'down', 'neutral'];
-const REQUIRED = ['id', 'weekStart', 'title', 'summary', 'author', 'publishedAt'];
+const raw = JSON.parse(readFileSync(file, 'utf8'));
+const items = Array.isArray(raw) ? raw : [raw];
 
+const isText = (v) => typeof v === 'string' && v.trim().length > 0;
 const errors = [];
 const warnings = [];
-const isText = (v) => typeof v === 'string' && v.trim().length > 0;
+const seen = new Set();
 
-let data;
-try {
-  data = JSON.parse(fs.readFileSync(file, 'utf8'));
-} catch (e) {
-  console.error(`✗ ${file} okunamadı ya da geçerli JSON değil:\n  ${e.message}`);
-  process.exit(1);
-}
-if (!Array.isArray(data)) {
-  console.error('✗ Dosya bir liste olmalı: [ { ...hafta... }, { ... } ]');
-  process.exit(1);
-}
+items.forEach((a, i) => {
+  const where = `#${i} ${a?.id ?? '(id yok)'}`;
+  const err = (m) => errors.push(`${where}: ${m}`);
+  const warn = (m) => warnings.push(`${where}: ${m}`);
+  if (!a || typeof a !== 'object') return err('kayıt nesne değil');
 
-const ids = new Set();
-data.forEach((a, i) => {
-  const where = `${i + 1}. kayıt${a && isText(a.id) ? ` (${a.id})` : ''}`;
-  if (!a || typeof a !== 'object') return errors.push(`${where}: nesne değil`);
-  for (const key of REQUIRED) if (!isText(a[key])) errors.push(`${where}: "${key}" boş ya da eksik`);
-  if (isText(a.weekStart)) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(a.weekStart)) errors.push(`${where}: "weekStart" YYYY-AA-GG olmalı`);
-    else if (new Date(`${a.weekStart}T00:00:00Z`).getUTCDay() !== 1) warnings.push(`${where}: "weekStart" pazartesi değil`);
-  }
-  if (isText(a.publishedAt) && Number.isNaN(Date.parse(a.publishedAt))) {
-    errors.push(`${where}: "publishedAt" tarih değil (ör. 2026-11-16T07:00:00.000Z)`);
-  }
+  // Tek belge (Firestore'a girilecek) kimliği belge adından alır; dizide zorunlu.
+  if (Array.isArray(raw) && !isText(a.id)) err('id eksik');
   if (isText(a.id)) {
-    if (ids.has(a.id)) errors.push(`${where}: "id" başka bir kayıtta da var`);
-    ids.add(a.id);
+    if (!/^\d{4}-w\d{2}$/.test(a.id)) warn(`id "${a.id}" yıl-hafta (2026-w50) biçiminde değil`);
+    if (seen.has(a.id)) err('id tekrar ediyor');
+    seen.add(a.id);
   }
+  if (!isText(a.weekStart) || !/^\d{4}-\d{2}-\d{2}$/.test(a.weekStart)) err('weekStart YYYY-MM-DD olmalı');
+  else if (new Date(`${a.weekStart}T12:00:00Z`).getUTCDay() !== 1) warn('weekStart pazartesi değil');
+  if (!isText(a.summary)) err('summary eksik');
+  if (a.publishedAt !== undefined && Number.isNaN(Date.parse(a.publishedAt))) err('publishedAt geçerli ISO tarih değil');
+
   (Array.isArray(a.outlook) ? a.outlook : []).forEach((o, j) => {
-    if (o?.metal !== 'gold' && o?.metal !== 'silver') errors.push(`${where}: outlook[${j}].metal "gold" ya da "silver" olmalı`);
-    if (!DIRECTIONS.includes(o?.direction)) errors.push(`${where}: outlook[${j}].direction ${DIRECTIONS.join(' / ')} olmalı`);
+    if (o?.metal !== 'gold' && o?.metal !== 'silver') err(`outlook[${j}].metal gold|silver olmalı`);
+    if (!['up', 'down', 'neutral'].includes(o?.direction)) err(`outlook[${j}].direction up|down|neutral olmalı`);
   });
+  if (!Array.isArray(a.outlook) || a.outlook.length === 0) warn('outlook boş');
+
   (Array.isArray(a.levels) ? a.levels : []).forEach((l, j) => {
-    if (!isText(l?.label)) errors.push(`${where}: levels[${j}] için "label" gerekli (ör. "Gram altın")`);
-    if (!isText(l?.support) && !isText(l?.resistance) && !isText(l?.value)) {
-      errors.push(`${where}: levels[${j}] için "support" / "resistance" (ya da tek değer için "value") gerekli`);
-    }
+    if (!isText(l?.label)) err(`levels[${j}].label eksik`);
+    if (![l?.support, l?.resistance, l?.value].some(isText)) err(`levels[${j}] support/resistance/value'dan en az biri gerekli`);
   });
+
   (Array.isArray(a.sections) ? a.sections : []).forEach((s, j) => {
-    if (!isText(s?.heading) || !isText(s?.body)) errors.push(`${where}: sections[${j}] için "heading" ve "body" gerekli`);
+    if (s && ('heading' in s || 'body' in s)) err(`sections[${j}] heading/body değil title/comment kullanmalı`);
+    else if (!isText(s?.title) || !isText(s?.comment)) err(`sections[${j}] title ve comment gerekli`);
   });
-  if (!Array.isArray(a.sections) || !a.sections.length) warnings.push(`${where}: "sections" boş; detay ekranında yalnızca özet görünür`);
+  if (!Array.isArray(a.sections) || a.sections.length === 0) warn('sections boş');
 });
 
-for (const w of warnings) console.warn(`! ${w}`);
-if (errors.length) {
-  for (const e of errors) console.error(`✗ ${e}`);
-  console.error(`\n${errors.length} hata. Düzeltmeden yüklersen bu kayıtlar uygulamada görünmez.`);
-  process.exit(1);
-}
-const latest = [...data].sort((a, b) => b.weekStart.localeCompare(a.weekStart))[0];
-console.log(`✓ ${data.length} analiz geçerli${latest ? `; en güncel: ${latest.weekStart} · ${latest.title}` : ''}`);
+warnings.forEach((w) => console.warn(`uyarı  ${w}`));
+errors.forEach((e) => console.error(`HATA   ${e}`));
+if (errors.length) process.exit(1);
+console.log(`${file}: ${items.length} analiz geçerli.`);

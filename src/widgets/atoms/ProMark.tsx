@@ -1,29 +1,26 @@
-import { makeStyles, radii } from '@/src/core/theme';
+import { makeStyles, radii, useTheme } from '@/src/core/theme';
+import { LockIcon } from '@/src/widgets/atoms/LockIcon';
 import React from 'react';
-import { Text, View } from 'react-native';
+import { View } from 'react-native';
 
-/** Pro gerektiren seçeneklerin yanında gösterilen küçük işaret. */
+/** Pro gerektiren seçeneklerin yanındaki küçük kilit. Yalnızca özellik kullanıcıya kapalıyken göster. */
 export function ProMark() {
   const styles = useStyles();
+  const { colors } = useTheme();
   return (
     <View style={styles.mark} pointerEvents="none">
-      <Text style={styles.text}>PRO</Text>
+      <LockIcon color={colors.brand.goldDeep} size={10} />
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   mark: {
-    paddingHorizontal: 4,
-    paddingVertical: 1,
-    borderRadius: radii.sm,
-    backgroundColor: colors.brand.gold,
-  },
-  text: {
-    fontSize: 8,
-    lineHeight: 10,
-    fontWeight: '800',
-    letterSpacing: 0.4,
-    color: colors.text.onGold,
+    width: 16,
+    height: 16,
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderRadius: radii.pill,
+    backgroundColor: colors.brand.goldSoft,
   },
 }));

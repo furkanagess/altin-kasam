@@ -1,0 +1,48 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1024" height="1024" viewBox="0 0 1024 1024">
+<defs>
+  <radialGradient id="ray" gradientUnits="userSpaceOnUse" cx="512" cy="442" r="720">
+    <stop offset="0" stop-color="#F2C35C" stop-opacity="0.22"/><stop offset="1" stop-color="#F2C35C" stop-opacity="0"/>
+  </radialGradient>
+  <radialGradient id="glow" gradientUnits="userSpaceOnUse" cx="512" cy="442" r="420">
+    <stop offset="0" stop-color="#F2C35C" stop-opacity="0.55"/><stop offset="0.5" stop-color="#F2C35C" stop-opacity="0.14"/>
+    <stop offset="1" stop-color="#F2C35C" stop-opacity="0"/>
+  </radialGradient>
+  <linearGradient id="imedal" x1="0" y1="0" x2="1" y2="1">
+    <stop offset="0" stop-color="#FBE7A1"/><stop offset="0.45" stop-color="#E3B23C"/><stop offset="1" stop-color="#9A6B12"/>
+  </linearGradient>
+  <linearGradient id="irim" x1="0" y1="1" x2="1" y2="0">
+    <stop offset="0" stop-color="#7A520C"/><stop offset="1" stop-color="#FBE7A1"/>
+  </linearGradient>
+  <linearGradient id="bg" x1="0" y1="0" x2="0" y2="1">
+    <stop offset="0" stop-color="#1B2029"/><stop offset="1" stop-color="#12151B"/>
+  </linearGradient>
+  <linearGradient id="band" x1="0" y1="0" x2="1" y2="0">
+    <stop offset="0" stop-color="#B9861F"/><stop offset="0.5" stop-color="#E9D9B0"/><stop offset="1" stop-color="#B9861F"/>
+  </linearGradient>
+</defs>
+<rect width="1024" height="1024" fill="url(#bg)"/>
+<path d="M512 442 L1194.8 670.3 L1156.3 763.4 Z" fill="url(#ray)"/><path d="M512 442 L833.4 1086.3 L740.3 1124.8 Z" fill="url(#ray)"/><path d="M512 442 L283.7 1124.8 L190.6 1086.3 Z" fill="url(#ray)"/><path d="M512 442 L-132.3 763.4 L-170.8 670.3 Z" fill="url(#ray)"/><path d="M512 442 L-170.8 213.7 L-132.3 120.6 Z" fill="url(#ray)"/><path d="M512 442 L190.6 -202.3 L283.7 -240.8 Z" fill="url(#ray)"/><path d="M512 442 L740.3 -240.8 L833.4 -202.3 Z" fill="url(#ray)"/><path d="M512 442 L1156.3 120.6 L1194.8 213.7 Z" fill="url(#ray)"/>
+<circle cx="512" cy="442" r="420" fill="url(#glow)"/>
+<g transform="translate(790 200) rotate(10) scale(3) translate(-24 -24)">
+  <circle cx="24" cy="24" r="20" fill="#E3B23C" stroke="#9A6B12" stroke-width="2.5"/>
+  <circle cx="24" cy="24" r="14" fill="none" stroke="#9A6B12" stroke-width="1.4" opacity="0.6" stroke-dasharray="2 2"/>
+  <polygon points="24,15 26.6,21 33,21 27.8,25 29.7,31.5 24,27.6 18.3,31.5 20.2,25 15,21 21.4,21" fill="#9A6B12" opacity="0.8"/>
+  <path d="M12 18 A14 14 0 0 1 22 10" stroke="#FBE7A1" stroke-width="3" stroke-linecap="round" fill="none"/></g>
+<g transform="translate(150 220) rotate(20) translate(-28 -28) scale(2.3333333333333335)"><path d="M12 0 C13 9 15 11 24 12 C15 13 13 15 12 24 C11 15 9 13 0 12 C9 11 11 9 12 0 Z" fill="#FBE7A1"/></g><g transform="translate(860 520) rotate(20) translate(-22 -22) scale(1.8333333333333333)"><path d="M12 0 C13 9 15 11 24 12 C15 13 13 15 12 24 C11 15 9 13 0 12 C9 11 11 9 12 0 Z" fill="#FBE7A1"/></g>
+<g transform="translate(232 162) scale(5.6)">
+  <circle cx="50" cy="50" r="48" fill="url(#irim)"/>
+  <circle cx="50" cy="50" r="43" fill="url(#imedal)"/>
+  <circle cx="50" cy="50" r="36" fill="none" stroke="#9A6B12" stroke-width="1.2" stroke-dasharray="2 3" opacity="0.7"/>
+  <g opacity="0.9">
+    <path d="M30 37 L38 45 L50 31 L62 45 L70 37 L66 58 L34 58 Z" fill="#7A520C"/>
+    <circle cx="30" cy="36" r="3" fill="#7A520C"/><circle cx="50" cy="30" r="3" fill="#7A520C"/><circle cx="70" cy="36" r="3" fill="#7A520C"/>
+  </g>
+  <text x="50" y="72.3" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif"
+    font-weight="900" font-size="15" letter-spacing="2" fill="#4A3206">PRO</text></g>
+<g transform="translate(512 862)">
+  <rect x="-330" y="-74" width="660" height="148" rx="74" fill="url(#band)"/>
+  <rect x="-330" y="-74" width="660" height="148" rx="74" fill="none" stroke="#7A520C" stroke-width="6" opacity="0.6"/>
+  <text x="0" y="34" text-anchor="middle" font-family="-apple-system, 'Helvetica Neue', Arial, sans-serif"
+    font-weight="900" font-size="96" letter-spacing="10" fill="#3A2704">AYLIK</text>
+</g>
+</svg>

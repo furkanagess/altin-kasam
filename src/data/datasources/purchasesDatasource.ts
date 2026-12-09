@@ -1,4 +1,5 @@
 import type { SubscriptionPackage } from '@/src/domain/models';
+import { crashDatasource } from '@/src/data/datasources/crashDatasource';
 import { Platform } from 'react-native';
 import { createRevenueCat } from '@/src/data/datasources/revenueCatFactory';
 
@@ -21,6 +22,15 @@ export interface IPurchasesDatasource {
   identify(userId: string): Promise<boolean>;
   /** Hesap bağlantısı kesilince anonim kullanıcıya döner. */
   reset(): Promise<void>;
+  /** RevenueCat kullanıcı kimliği (hediye kodu bu kimliğe tanımlanır); yapılandırılmadıysa null. */
+  appUserId(): Promise<string | null>;
+  /** Önbelleği atlayıp Pro durumunu sunucudan yeniden okur (ör. hediye kodu sonrası). */
+  refresh(): Promise<boolean>;
+  /**
+   * Pro yalnızca yenilenmeyecek bir haktan geliyorsa (hediye kodu, iptal edilmiş abonelik) bitiş anı (ms);
+   * yenilenen abonelik, süresiz hak ya da Pro yoksa null. Süre dolunca Pro durumu yeniden okunur.
+   */
+  premiumEndsAt(): Promise<number | null>;
 }
 
 /**
@@ -79,12 +89,34 @@ export class PreviewPurchasesDatasource implements IPurchasesDatasource {
 
   async reset(): Promise<void> {}
 
+  async appUserId(): Promise<string | null> {
+    return null;
+  }
+
+  async refresh(): Promise<boolean> {
+    return this.premium;
+  }
+
+  async premiumEndsAt(): Promise<number | null> {
+    return null;
+  }
+
   simulate(premium: boolean) {
     this.premium = premium;
     for (const listener of this.listeners) listener(premium);
   }
 }
 
+/**
+ * Depo modül yüklenirken oluşturulur; SDK kurulumu burada senkron hata verirse (eksik native modül,
+ * bozuk anahtar) uygulama hiç açılmazdı. Kurulamazsa satın alma kapalı modda devam edilir.
+ */
 export function createPurchasesDatasource(): IPurchasesDatasource {
-  return API_KEY ? createRevenueCat(API_KEY) : new PreviewPurchasesDatasource();
+  if (!API_KEY) return new PreviewPurchasesDatasource();
+  try {
+    return createRevenueCat(API_KEY);
+  } catch (e) {
+    crashDatasource.recordError(e, 'purchases_configure');
+    return new PreviewPurchasesDatasource();
+  }
 }

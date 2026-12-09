@@ -7,14 +7,18 @@ type NotificationsModule = typeof import('expo-notifications');
 let handle: NotificationsModule | null | undefined;
 
 /**
- * Fiyat alarmları: "çın" sesiyle. Android'de kanal sesi oluşturulduktan sonra değiştirilemez, bu yüzden
- * ses eklenirken yeni bir kanal kimliği açıldı (sunucudaki `CHANNEL_ID` ile aynı olmalı).
+ * Uygulamanın bildirim sesi; sunucuya da gönderilir. Sunucu, bu sesi bildirmeyen eski sürümlere eski
+ * sesle ve kanalla push atar (`firebase/functions` `pushStyle`).
  */
-const ANDROID_CHANNEL_ID = 'price-alarms-chlinc';
-/** Ekonomik takvim hatırlatmaları: varsayılan bildirim sesi. */
-const REMINDER_CHANNEL_ID = 'price-alarms';
+export const NOTIFICATION_SOUND_ID = 'yukselis';
 /** `expo-notifications` eklentisiyle pakete eklenen ses dosyası (app.json `sounds`). */
-const ALARM_SOUND = 'coin_chlinc.wav';
+const SOUND_FILE = `${NOTIFICATION_SOUND_ID}.wav`;
+/**
+ * Android'de kanal sesi oluşturulduktan sonra değiştirilemez: ses değişirse yeni kanal kimliği gerekir.
+ * Kimlikler sunucudaki `pushStyle` (ve `REMINDER_CHANNEL_ID` için app.json `defaultChannel`) ile aynı olmalı.
+ */
+const ALARM_CHANNEL_ID = 'price-alarms-yukselis';
+const REMINDER_CHANNEL_ID = 'reminders-yukselis';
 
 /**
  * `expo-notifications` içe aktarıldığı anda native modülü ister; paket eklenmeden önce alınmış
@@ -43,11 +47,45 @@ function load(): NotificationsModule | null {
 }
 
 /**
+ * Android kanalları. Var olmayan kanala gelen bildirim gösterilmez; izni önceki sürümde vermiş kullanıcıda
+ * izin akışı yeniden çalışmadığı için token alınırken ve yerel bildirimden önce de çağrılır.
+ */
+async function ensureChannels(notifications: NotificationsModule): Promise<void> {
+  if (Platform.OS !== 'android') return;
+  const importance = notifications.AndroidImportance.HIGH;
+  await notifications.setNotificationChannelAsync(ALARM_CHANNEL_ID, { name: 'Fiyat alarmları', importance, sound: SOUND_FILE });
+  await notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
+    name: 'Hatırlatmalar ve haberler',
+    importance,
+    sound: SOUND_FILE,
+  });
+}
+
+/**
  * Web: tarayıcının `Notification` API'si. Push yoktur; bildirim yalnızca sekme açıkken (alarm
  * kontrolü sayfada çalışırken) gösterilebilir. Planlı bildirim (`scheduleAt`, `scheduleWeekly`) yoktur.
  */
 const webNotification = (): typeof Notification | null =>
   Platform.OS === 'web' && typeof window !== 'undefined' && 'Notification' in window ? window.Notification : null;
+/**
+ * Bildirimin açacağı uygulama içi yol (`/post/abc`). Expo push'unda ve yerel bildirimde `content.data.path`.
+ * iOS'ta Firebase'den (FCM) gelen bildirimde Expo `content.data`'yı boş bırakır (yalnızca Expo'nun `body`
+ * alanını okur); özel veri (Firebase konsolunda "Özel veri" `path`) APNs yükünün üst düzeyindedir ve
+ * `trigger.payload` içinde gelir.
+ */
+function pathOf(request: import('expo-notifications').NotificationRequest): string | null {
+  const fromData = (request.content.data as { path?: unknown } | null | undefined)?.path;
+  const trigger = request.trigger as {
+    type?: string;
+    payload?: { path?: unknown } | null;
+    remoteMessage?: { data?: { path?: unknown } | null } | null;
+  } | null;
+  const push = trigger?.type === 'push' ? trigger : null;
+  // Android'de Firebase konsolu bildirimindeki özel veri `remoteMessage.data` içindedir.
+  const path = fromData ?? push?.payload?.path ?? push?.remoteMessage?.data?.path;
+  return typeof path === 'string' && path.startsWith('/') ? path : null;
+}
+
 /** Web bildirimine tıklanınca `onOpen` dinleyicilerine iletilir. */
 const webOpenListeners = new Set<(path: string) => void>();
 
@@ -73,17 +111,7 @@ export const notificationsDatasource = {
     const notifications = load();
     if (!notifications) return false;
     try {
-      if (Platform.OS === 'android') {
-        await notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
-          name: 'Fiyat alarmları',
-          importance: notifications.AndroidImportance.HIGH,
-          sound: ALARM_SOUND,
-        });
-        await notifications.setNotificationChannelAsync(REMINDER_CHANNEL_ID, {
-          name: 'Hatırlatmalar',
-          importance: notifications.AndroidImportance.HIGH,
-        });
-      }
+      await ensureChannels(notifications);
       const current = await notifications.getPermissionsAsync();
       if (current.granted) return true;
       const requested = await notifications.requestPermissionsAsync();
@@ -107,6 +135,7 @@ export const notificationsDatasource = {
       if (!(await notifications.getPermissionsAsync()).granted) return null;
       const projectId = Constants.expoConfig?.extra?.eas?.projectId ?? Constants.easConfig?.projectId;
       if (!projectId) return null;
+      await ensureChannels(notifications);
       return (await notifications.getExpoPushTokenAsync({ projectId })).data;
     } catch {
       return null;
@@ -126,20 +155,20 @@ export const notificationsDatasource = {
     }
     const notifications = load();
     if (!notifications) return () => {};
-    const handle = (data: unknown) => {
-      const path = (data as { path?: unknown } | undefined)?.path;
-      if (typeof path === 'string' && path.startsWith('/')) listener(path);
+    const handle = (request: import('expo-notifications').NotificationRequest) => {
+      const path = pathOf(request);
+      if (path) listener(path);
     };
     notifications
       .getLastNotificationResponseAsync()
       .then((response) => {
-        if (response) handle(response.notification.request.content.data);
+        if (response) handle(response.notification.request);
       })
       .catch(() => {
         // Son bildirim okunamazsa yalnızca bundan sonrakiler işlenir.
       });
     const subscription = notifications.addNotificationResponseReceivedListener((response) =>
-      handle(response.notification.request.content.data),
+      handle(response.notification.request),
     );
     return () => subscription.remove();
   },
@@ -166,9 +195,10 @@ export const notificationsDatasource = {
     try {
       // İzin yokken iOS isteği sessizce yutar; çağıran uygulama içi uyarıya düşebilsin.
       if (!(await notifications.getPermissionsAsync()).granted) return false;
+      await ensureChannels(notifications);
       await notifications.scheduleNotificationAsync({
-        content: { title, body, data: { path }, sound: ALARM_SOUND },
-        trigger: Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : null,
+        content: { title, body, data: { path }, sound: SOUND_FILE },
+        trigger: Platform.OS === 'android' ? { channelId: ALARM_CHANNEL_ID } : null,
       });
       return true;
     } catch {
@@ -185,9 +215,10 @@ export const notificationsDatasource = {
     if (!notifications || date.getTime() <= Date.now()) return false;
     try {
       if (!(await notifications.getPermissionsAsync()).granted) return false;
+      await ensureChannels(notifications);
       await notifications.scheduleNotificationAsync({
         identifier,
-        content: { title, body, data: { path } },
+        content: { title, body, data: { path }, sound: SOUND_FILE },
         trigger: {
           type: notifications.SchedulableTriggerInputTypes.DATE,
           date,
@@ -215,9 +246,10 @@ export const notificationsDatasource = {
     if (!notifications) return false;
     try {
       if (!(await notifications.getPermissionsAsync()).granted) return false;
+      await ensureChannels(notifications);
       await notifications.scheduleNotificationAsync({
         identifier,
-        content: { title, body, data: { path } },
+        content: { title, body, data: { path }, sound: SOUND_FILE },
         trigger: {
           type: notifications.SchedulableTriggerInputTypes.WEEKLY,
           ...when,

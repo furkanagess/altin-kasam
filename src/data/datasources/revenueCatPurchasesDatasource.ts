@@ -1,4 +1,6 @@
-import { PREMIUM_ENTITLEMENT } from '@/src/core/constants/premium';
+import { Platform } from 'react-native';
+
+import { PREMIUM_ENTITLEMENT, PREMIUM_OFFERING } from '@/src/core/constants/premium';
 import type { IPurchasesDatasource } from '@/src/data/datasources/purchasesDatasource';
 import type { SubscriptionPackage, SubscriptionPeriod } from '@/src/domain/models';
 import Purchases, {
@@ -31,31 +33,80 @@ const TRIAL_UNITS: Record<string, string> = {
  * entitlement'a bağlanmamışsa bile aktif bir abonelik Pro sayılır (App Review'da satın alma sonrası
  * Pro'nun açılmaması bu yüzden reddedilmişti).
  */
-function hasPremium(info: CustomerInfo): boolean {
+function hasPremium(info: CustomerInfo, now = Date.now()): boolean {
   return (
-    info.entitlements.active[PREMIUM_ENTITLEMENT] !== undefined ||
-    Object.keys(info.entitlements.active).length > 0 ||
-    info.activeSubscriptions.length > 0
+    liveEntitlements(info, now).length > 0 ||
+    info.activeSubscriptions.some((id) => !id.startsWith('rc_promo') || isLive(info.allExpirationDates[id], now))
   );
+}
+
+function isLive(expiration: string | null | undefined, now: number): boolean {
+  if (!expiration) return true;
+  const ms = Date.parse(expiration);
+  return !Number.isFinite(ms) || ms > now;
+}
+
+/**
+ * SDK "aktif" kararını son sunucu yanıtının saatine göre verir ve 3 güne kadar bu saati kullanır;
+ * çevrimdışı ya da önbellek tazelenmeden kalan kullanıcıda süresi dolan hediye Pro'su günlerce açık
+ * kalırdı. Yenilenmeyecek (hediye kodu, iptal edilmiş abonelik) haklar cihaz saatiyle de kesilir;
+ * yenilenen aboneliklere dokunulmaz (çevrimdışı yenilemede Pro düşmesin).
+ */
+function liveEntitlements(info: CustomerInfo, now: number) {
+  return Object.values(info.entitlements.active).filter((e) => e.willRenew || isLive(e.expirationDate, now));
+}
+
+/** Pro yalnızca yenilenmeyecek haklardan geliyorsa en geç bitişleri; yenilenen ya da süresiz varsa null. */
+function fixedPremiumEnd(info: CustomerInfo, now = Date.now()): number | null {
+  const live = liveEntitlements(info, now);
+  if (!live.length || live.some((e) => e.willRenew || !e.expirationDate)) return null;
+  if (info.activeSubscriptions.some((id) => !id.startsWith('rc_promo'))) return null;
+  const ends = live.map((e) => Date.parse(e.expirationDate as string)).filter(Number.isFinite);
+  return ends.length ? Math.max(...ends) : null;
 }
 
 const ACTIVATION_RETRIES = 3;
 const ACTIVATION_DELAY_MS = 1500;
 const wait = (ms: number) => new Promise((resolve) => setTimeout(resolve, ms));
 
-function toPackage(pkg: PurchasesPackage, offeringId?: string): SubscriptionPackage {
+/** Mağazanın bildirdiği ISO 8601 faturalandırma dönemi; ömür boyu üründe yoktur. */
+function billingPeriodOf(pkg: PurchasesPackage): SubscriptionPeriod | undefined {
+  const iso = pkg.product.subscriptionPeriod;
+  if (iso === 'P1Y' || iso === 'P12M') return 'annual';
+  if (iso === 'P1M' || iso === 'P4W') return 'monthly';
+  return undefined;
+}
+
+/** Kart başlığı RevenueCat paketinden gelir; paket türü özel tanımlıysa mağaza dönemine bakılır. */
+function periodOf(pkg: PurchasesPackage): SubscriptionPeriod {
+  return PERIODS[pkg.packageType] ?? billingPeriodOf(pkg) ?? 'other';
+}
+
+/** Play deneme süresini çoğunlukla "P1W" olarak verir; iOS ile aynı görünsün diye gün cinsine çevrilir. */
+function trialLabel(count: number, unit: string): string | undefined {
+  if (unit === 'WEEK') return `${count * 7} gün ücretsiz`;
+  const label = TRIAL_UNITS[unit];
+  return label ? `${count} ${label} ücretsiz` : undefined;
+}
+
+function trialOf(pkg: PurchasesPackage): string | undefined {
+  // Google Play: deneme, varsayılan teklifin ücretsiz aşamasıdır. Kullanıcı uygun değilse Play teklifi
+  // döndürmez ve deneme gösterilmez.
+  const free = pkg.product.defaultOption?.freePhase?.billingPeriod;
+  if (free) return trialLabel(free.value, free.unit);
   const intro = pkg.product.introPrice;
-  const unit = intro ? TRIAL_UNITS[intro.periodUnit] : undefined;
+  return intro && intro.price === 0 ? trialLabel(intro.periodNumberOfUnits, intro.periodUnit) : undefined;
+}
+
+function toPackage(pkg: PurchasesPackage, offeringId?: string): SubscriptionPackage {
   return {
     id: pkg.identifier,
     title: pkg.product.title,
     priceString: pkg.product.priceString,
     price: pkg.product.price,
-    period: PERIODS[pkg.packageType] ?? 'other',
-    trial:
-      intro && intro.price === 0 && unit
-        ? `${intro.periodNumberOfUnits} ${unit} ücretsiz`
-        : undefined,
+    period: periodOf(pkg),
+    billingPeriod: billingPeriodOf(pkg),
+    trial: trialOf(pkg),
     offeringId,
   };
 }
@@ -76,6 +127,11 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
 
   constructor(apiKey: string) {
     Purchases.configure({ apiKey });
+    // Apple Ads atfı: kurulumu getiren kampanya, reklam grubu ve kelime RevenueCat'te aboneye
+    // bağlanır (AdServices; ATT izni gerekmez). Yalnızca iOS; hata satın almayı etkilemez.
+    if (Platform.OS === 'ios') {
+      Purchases.enableAdServicesAttributionTokenCollection().catch(() => undefined);
+    }
   }
 
   async isPremium(): Promise<boolean> {
@@ -84,10 +140,11 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
 
   async getPackages(): Promise<SubscriptionPackage[]> {
     const offerings = await Purchases.getOfferings();
-    const available = offerings.current?.availablePackages ?? [];
+    const offering = offerings.all[PREMIUM_OFFERING] ?? offerings.current;
+    const available = offering?.availablePackages ?? [];
     this.packages.clear();
     for (const pkg of available) this.packages.set(pkg.identifier, pkg);
-    return available.map((pkg) => toPackage(pkg, offerings.current?.identifier));
+    return available.map((pkg) => toPackage(pkg, offering?.identifier));
   }
 
   async purchase(packageId: string): Promise<boolean> {
@@ -108,7 +165,8 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
         'Ödemen alındı ancak Pro henüz etkinleşmedi. Birkaç saniye sonra "Satın alımları geri yükle"ye dokun.',
       );
     } catch (error) {
-      if (isCancellation(error)) return this.isPremium();
+      // Vazgeçilince durum sorulur; ağ hatası olursa kullanıcıya hata değil "satın alınmadı" döner.
+      if (isCancellation(error)) return this.isPremium().catch(() => false);
       throw error;
     }
   }
@@ -124,7 +182,9 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
   async trialEndsAt(): Promise<Date | null> {
     const entitlement = (await Purchases.getCustomerInfo()).entitlements.active[PREMIUM_ENTITLEMENT];
     if (!entitlement || entitlement.periodType !== 'TRIAL' || !entitlement.willRenew) return null;
-    return entitlement.expirationDate ? new Date(entitlement.expirationDate) : null;
+    const endsAt = entitlement.expirationDate ? new Date(entitlement.expirationDate) : null;
+    // Tarih okunamazsa hatırlatma kurulmaz (geçersiz tarih biçimlenirken RangeError fırlatır).
+    return endsAt && Number.isFinite(endsAt.getTime()) ? endsAt : null;
   }
 
   onPremiumChange(listener: (premium: boolean) => void): () => void {
@@ -143,6 +203,19 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
   async reset(): Promise<void> {
     if (await Purchases.isAnonymous()) return;
     await Purchases.logOut();
+  }
+
+  async appUserId(): Promise<string | null> {
+    return (await Purchases.getAppUserID()) || null;
+  }
+
+  async refresh(): Promise<boolean> {
+    await Purchases.invalidateCustomerInfoCache();
+    return hasPremium(await Purchases.getCustomerInfo());
+  }
+
+  async premiumEndsAt(): Promise<number | null> {
+    return fixedPremiumEnd(await Purchases.getCustomerInfo());
   }
 }
 

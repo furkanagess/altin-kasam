@@ -1,6 +1,8 @@
 import { appAlert } from '@/src/core/dialog/appAlert';
 import {
   alarmPriceOf,
+  MARKET_ALARM_ASSET,
+  MARKET_ALARM_UNIT,
   alarmValueNoun,
   getAlarmAsset,
   PORTFOLIO_ALARM_ID,
@@ -16,6 +18,7 @@ import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { useAlarmPrices } from '@/src/viewmodels/alarm/useAlarmPrices';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import React, { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { AppState } from 'react-native';
 
 type AlarmContextValue = {
   alarms: PriceAlarm[];
@@ -36,6 +39,13 @@ type AlarmContextValue = {
   /** Bekleyen alarmın yönünü/hedefini değiştirir; ücretsiz plan sınırına etkisi yoktur. */
   updateAlarm: (id: string, patch: Pick<PriceAlarm, 'direction' | 'target'>) => Promise<void>;
 };
+
+const INDEX_ALARM_IDS: readonly string[] = [MARKET_ALARM_ASSET.dxy, MARKET_ALARM_ASSET.brent];
+
+/** Bundan kısa arka plan sürelerinde sunucuya sorulmaz (`syncAlarms` saatte 30 istekle sınırlı). */
+const RESUME_SYNC_AFTER_MS = 30_000;
+/** Öne gelince eşitleme bu kadar sürerse yerel kontrol beklemeden devam eder. */
+const RESUME_SYNC_MAX_WAIT_MS = 10_000;
 
 const AlarmContext = createContext<AlarmContextValue | null>(null);
 
@@ -60,7 +70,14 @@ function syncPayload(alarms: PriceAlarm[]): SyncableAlarm[] {
         ...alarm,
         label: asset.label,
         noun: alarmValueNoun(asset),
-        unit: asset.kind === 'ratio' ? ('ratio' as const) : asset.kind === 'ounce' ? ('usd' as const) : ('try' as const),
+        unit:
+          asset.kind === 'market'
+            ? MARKET_ALARM_UNIT[asset.market]
+            : asset.kind === 'ratio'
+              ? ('ratio' as const)
+              : asset.kind === 'ounce'
+                ? ('usd' as const)
+                : ('try' as const),
       },
     ];
   });
@@ -70,24 +87,31 @@ function syncPayload(alarms: PriceAlarm[]): SyncableAlarm[] {
  * Alarmlar cihazda saklanır ve fiyat her güncellendiğinde kontrol edilir; bu kontrol uygulama
  * açıkken çalışır. Bildirim izni ve Firebase eşitleme adresi varsa bekleyen alarmlar ayrıca sunucuya
  * da yazılır ve uygulama kapalıyken oradan push ile bildirilir. Sunucuda tetiklenen alarm açılışta
- * "tetiklendi" işaretlenir, bu yüzden aynı alarm iki kez bildirilmez.
+ * ve arka plandan dönüşte "tetiklendi" işaretlenir, bu yüzden aynı alarm iki kez bildirilmez.
  */
 export function AlarmProvider({ children }: { children: React.ReactNode }) {
-  const prices = useAlarmPrices();
   const { isPremium, openPaywall } = useSubscription();
   const { reach } = useValueMoments();
   const [alarms, setAlarms] = useState<PriceAlarm[]>([]);
+  // DXY/Brent değeri yalnızca bu varlıklarda bekleyen alarm varken çekilir.
+  const watchIndexes = alarms.some((a) => !a.triggeredAt && INDEX_ALARM_IDS.includes(a.assetId));
+  const prices = useAlarmPrices(watchIndexes);
   const inFlight = useRef(new Set<string>());
   const lastSynced = useRef('');
+  const latestAlarms = useRef(alarms);
   // Açılışta sunucu eşitlemesi bitmeden yerel kontrol çalışmaz: sunucuda tetiklenen alarm tekrar bildirilmesin.
   const [ready, setReady] = useState(false);
+  const [resuming, setResuming] = useState(false);
 
-  /** Bekleyen alarmları sunucuyla eşitler; sunucuda tetiklenenleri yerelde de işaretleyip yeni listeyi döner. */
-  const syncServer = useCallback(async (list: PriceAlarm[]): Promise<PriceAlarm[] | null> => {
+  /**
+   * Bekleyen alarmları sunucuyla eşitler; sunucuda tetiklenenleri yerelde de işaretleyip yeni listeyi döner.
+   * `force`: liste değişmese de sunucuya sorar (arka plandayken tetiklenen olabilir).
+   */
+  const syncServer = useCallback(async (list: PriceAlarm[], force = false): Promise<PriceAlarm[] | null> => {
     if (!alarmSyncDatasource.isEnabled()) return null;
     const payload = syncPayload(list);
     const signature = JSON.stringify(payload.map((a) => [a.id, a.direction, a.target]));
-    if (signature === lastSynced.current) return null;
+    if (signature === lastSynced.current && !(force && payload.length)) return null;
     const token = await notificationsDatasource.getPushToken();
     if (!token) return null;
     const result = await alarmSyncDatasource.sync(token, payload);
@@ -118,6 +142,45 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
     };
   }, [syncServer]);
 
+  useEffect(() => {
+    latestAlarms.current = alarms;
+  }, [alarms]);
+
+  // Arka plandan dönünce yerel kontrol, sunucunun tetiklediği alarmlar işaretlenene kadar bekler:
+  // push ile bildirilen alarm ikinci kez bildirilmesin.
+  useEffect(() => {
+    if (!ready || !alarmSyncDatasource.isEnabled()) return;
+    let backgroundedAt: number | null = null;
+    const subscription = AppState.addEventListener('change', (state) => {
+      if (state === 'background') backgroundedAt = Date.now();
+      if (state !== 'active' || backgroundedAt === null) return;
+      const away = Date.now() - backgroundedAt;
+      backgroundedAt = null;
+      if (away >= RESUME_SYNC_AFTER_MS) setResuming(true);
+    });
+    return () => subscription.remove();
+  }, [ready]);
+
+  useEffect(() => {
+    if (!resuming) return;
+    let cancelled = false;
+    const timer = setTimeout(() => setResuming(false), RESUME_SYNC_MAX_WAIT_MS);
+    void syncServer(latestAlarms.current, true)
+      .then((updated) => {
+        if (updated) setAlarms(updated);
+      })
+      .catch(() => {
+        // Eşitleme başarısızsa alarmlar cihazda kontrol edilmeye devam eder.
+      })
+      .finally(() => {
+        if (!cancelled) setResuming(false);
+      });
+    return () => {
+      cancelled = true;
+      clearTimeout(timer);
+    };
+  }, [resuming, syncServer]);
+
   // Ekleme, silme, düzenleme ve yerel tetiklemeden sonra sunucu listesini güncel tutar.
   useEffect(() => {
     if (!ready) return;
@@ -131,7 +194,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
   }, [alarms, ready, syncServer]);
 
   useEffect(() => {
-    if (!ready) return;
+    if (!ready || resuming) return;
     const due = alarmRepository
       .due(alarms, (id) => alarmPriceOf(id, prices))
       .filter(({ alarm }) => !inFlight.current.has(alarm.id));
@@ -157,7 +220,7 @@ export function AlarmProvider({ children }: { children: React.ReactNode }) {
       }
     })();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [alarms, prices, ready]);
+  }, [alarms, prices, ready, resuming]);
 
   const activeCount = alarms.filter((a) => !a.triggeredAt).length;
   const unseenCount = useCallback(

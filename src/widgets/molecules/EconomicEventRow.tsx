@@ -4,6 +4,7 @@ import type { EconomicEvent } from '@/src/domain/models';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { BellIcon } from '@/src/widgets/atoms/BellIcon';
 import { FlagIcon } from '@/src/widgets/atoms/FlagIcon';
+import { EventGuideButton } from '@/src/widgets/molecules/EventGuideButton';
 import React, { memo, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -29,6 +30,15 @@ type Props = {
   /** Başlık sütununun altında (ör. "Analiz raporu" etiketi). */
   badge?: ReactNode;
 };
+
+function ClockIcon({ color }: { color: string }) {
+  return (
+    <Svg width={11} height={11} viewBox="0 0 24 24" fill="none">
+      <Path d="M12 7v5l3 2" stroke={color} strokeWidth={2.4} strokeLinecap="round" strokeLinejoin="round" />
+      <Path d="M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0Z" stroke={color} strokeWidth={2.2} />
+    </Svg>
+  );
+}
 
 function CheckIcon({ color }: { color: string }) {
   return (
@@ -57,6 +67,8 @@ export const EconomicEventRow = memo(function EconomicEventRow({
   const time = timeFormatter.format(new Date(event.at));
   const result = past ? event.result : undefined;
   const meta = [time, event.period].filter(Boolean).join(' · ');
+  const directionColor =
+    result?.direction === 'up' ? colors.semantic.up : result?.direction === 'down' ? colors.semantic.down : colors.text.primary;
 
   const rowStyle = [styles.row, !first && styles.divider];
   // Stil fonksiyonunu yalnızca Pressable kabul eder; View'a verilirse yok sayılır.
@@ -81,12 +93,18 @@ export const EconomicEventRow = memo(function EconomicEventRow({
       </View>
 
       <View style={styles.text}>
-        <AppText variant="body" style={styles.title} numberOfLines={1}>
-          {event.title}
-        </AppText>
-        <AppText variant="caption" tone="tertiary" style={styles.meta} numberOfLines={1}>
-          {meta}
-        </AppText>
+        <View style={styles.titleRow}>
+          <AppText variant="body" style={styles.title} numberOfLines={1}>
+            {event.title}
+          </AppText>
+          <EventGuideButton event={event} variant="icon" />
+        </View>
+        <View style={styles.metaRow}>
+          <ClockIcon color={colors.text.tertiary} />
+          <AppText variant="caption" tone="tertiary" style={styles.meta} numberOfLines={1}>
+            {meta}
+          </AppText>
+        </View>
         {result?.detail ? (
           <AppText variant="caption" tone="secondary" numberOfLines={2}>
             {result.detail}
@@ -105,8 +123,14 @@ export const EconomicEventRow = memo(function EconomicEventRow({
         result ? (
           <View style={styles.result}>
             <View style={styles.resultValueRow}>
-              <CheckIcon color={colors.semantic.up} />
-              <AppText variant="bodyStrong" style={styles.resultValue}>
+              {result.direction === 'up' || result.direction === 'down' ? (
+                <AppText variant="caption" style={[styles.arrow, { color: directionColor }]}>
+                  {result.direction === 'up' ? '▲' : '▼'}
+                </AppText>
+              ) : (
+                <CheckIcon color={colors.semantic.up} />
+              )}
+              <AppText variant="h3" style={styles.resultValue}>
                 {result.value}
               </AppText>
             </View>
@@ -115,10 +139,16 @@ export const EconomicEventRow = memo(function EconomicEventRow({
                 {`önceki ${result.previous}`}
               </AppText>
             ) : null}
+            {event.expectation ? (
+              <AppText variant="caption" tone="tertiary" style={styles.tabular}>
+                {`beklenti ${event.expectation.value}`}
+              </AppText>
+            ) : null}
           </View>
         ) : (
           <View style={styles.pending}>
-            <AppText variant="caption" tone="tertiary" style={styles.pendingText}>
+            <View style={styles.pendingDot} />
+            <AppText variant="caption" tone="secondary" style={styles.pendingText}>
               Bekleniyor
             </AppText>
           </View>
@@ -126,13 +156,16 @@ export const EconomicEventRow = memo(function EconomicEventRow({
       ) : onToggleReminder ? (
         <Pressable
           onPress={() => onToggleReminder(event)}
-          style={[styles.bell, reminded && styles.bellOn]}
+          style={({ pressed }) => [styles.bell, reminded && styles.bellOn, pressed && styles.pressed]}
           hitSlop={6}
           accessibilityRole="switch"
           accessibilityState={{ checked: reminded }}
           accessibilityLabel={`${event.title} için hatırlatma`}
         >
-          <BellIcon color={reminded ? colors.brand.goldDeep : colors.text.tertiary} filled={reminded} />
+          <BellIcon color={reminded ? colors.text.onGold : colors.brand.goldDeep} filled={reminded} size={14} />
+          <AppText variant="caption" style={[styles.bellText, reminded && styles.bellTextOn]}>
+            {reminded ? 'Kurulu' : 'Hatırlat'}
+          </AppText>
         </Pressable>
       ) : null}
       {onPress ? (
@@ -149,35 +182,55 @@ const useStyles = makeStyles((colors) => ({
     flexDirection: 'row',
     alignItems: 'center',
     gap: paddings.sm,
-    paddingVertical: 10,
-    paddingHorizontal: paddings.sm,
+    paddingVertical: paddings.sm,
+    paddingHorizontal: paddings.card,
   },
   divider: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border.subtle },
-  flag: { alignSelf: 'flex-start', paddingTop: 3 },
-  text: { flex: 1, gap: 1 },
-  title: { fontWeight: '600' },
-  meta: { fontVariant: ['tabular-nums'] },
-  note: { marginTop: 4, lineHeight: 17 },
-  result: { alignItems: 'flex-end', gap: 1 },
-  resultValueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  resultValue: { fontVariant: ['tabular-nums'] },
-  tabular: { fontVariant: ['tabular-nums'] },
-  pending: {
-    paddingHorizontal: 8,
-    paddingVertical: 3,
-    borderRadius: radii.pill,
-    backgroundColor: colors.surface.muted,
-  },
-  pendingText: { fontWeight: '600' },
-  bell: {
-    width: 32,
-    height: 32,
-    borderRadius: 16,
+  // Bayrak yuvarlak zeminde; satırlar hizalı durur.
+  flag: {
+    alignSelf: 'flex-start',
+    width: 36,
+    height: 36,
+    borderRadius: 18,
     alignItems: 'center',
     justifyContent: 'center',
     backgroundColor: colors.surface.muted,
   },
-  bellOn: { backgroundColor: colors.surface.goldTint },
+  text: { flex: 1, gap: 2 },
+  titleRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
+  title: { fontWeight: '600', flexShrink: 1 },
+  metaRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  meta: { fontVariant: ['tabular-nums'], flexShrink: 1 },
+  note: { marginTop: 4, lineHeight: 17 },
+  result: { alignItems: 'flex-end', gap: 1 },
+  resultValueRow: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  resultValue: { fontVariant: ['tabular-nums'] },
+  arrow: { fontSize: 10, lineHeight: 14 },
+  tabular: { fontVariant: ['tabular-nums'] },
+  pending: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 5,
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    backgroundColor: colors.semantic.warningSoft,
+  },
+  pendingDot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.semantic.warning },
+  pendingText: { fontWeight: '600' },
+  bell: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 4,
+    paddingHorizontal: 10,
+    paddingVertical: 6,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.brand.goldSoft,
+  },
+  bellOn: { backgroundColor: colors.brand.gold, borderColor: colors.brand.gold },
+  bellText: { color: colors.brand.goldDeep, fontWeight: '700' },
+  bellTextOn: { color: colors.text.onGold },
   pressed: { opacity: 0.7 },
   chevron: { marginLeft: -4 },
 }));

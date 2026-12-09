@@ -5,7 +5,7 @@
 > alanına bu adres girilir. 5. bölümdeki FRED® maddesi FRED API kullanım koşullarının zorunlu tuttuğu
 > bir maddedir; çıkarılmamalıdır.
 
-Son güncelleme: 20.11.2026
+Son güncelleme: 24.11.2026
 
 Altın Kasam mobil uygulamasını ("Uygulama") indirerek ya da kullanarak bu koşulları kabul etmiş
 olursun. Uygulama Furkan Çağlar ("biz") tarafından sunulur.
@@ -34,8 +34,17 @@ bölümler çalışmayabilir. Kuyumcu ve bankaların fiyatları uygulamadakinden
 ## 4. Üçüncü taraf içerikler
 
 Haber başlıkları ve özetleri ilgili yayıncılara aittir; içerikleri için sorumluluk yayıncılardadır.
-Uygulamada kullanıcıların içerik paylaştığı ya da birbiriyle etkileştiği bir bölüm yoktur. Bu içeriklerin tamamına yayıncının sitesinden ulaşılır. Hakkının
-ihlal edildiğini düşündüğün bir içerik için altinkasamapp@gmail.com adresine yazabilirsin.
+Topluluk akışındaki içerikler üçüncü taraf yayıncılardan alınır. Tüm içeriklerde **uygunsuz,
+saldırgan, nefret içeren, yasa dışı ya da yanıltıcı içeriğe ve kötüye kullanıma sıfır tolerans**
+gösterilir; bu tür içerikleri otomatik filtreleriz.
+
+- **Bildir:** Her içerikteki "⋯" menüsünden içeriği bildirebilirsin; içerik akışından anında kalkar.
+- **Engelle:** Aynı menüden bir kaynağı engelleyebilirsin; kaynağın içerikleri akışından anında
+  kalkar ve bildirim geliştiriciye iletilir. Engeli Topluluk > Kaynaklar ekranından kaldırabilirsin.
+- **24 saat:** Bildirimleri 24 saat içinde inceler; uygunsuz bulunan içeriği kaldırır, ihlal eden
+  kaynağı ya da kullanıcıyı uzaklaştırırız.
+
+Hakkının ihlal edildiğini düşündüğün bir içerik için altinkasamapp@gmail.com adresine de yazabilirsin.
 
 ## 5. FRED® API
 

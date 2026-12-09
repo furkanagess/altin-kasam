@@ -5,7 +5,7 @@ import React from 'react';
 import { View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
-/** Açıklanmış olay için analiz raporu hazır; rapor Pro içerik olduğundan PRO işaretiyle. */
+/** Açıklanmış olay için analiz raporu hazır; rapor Pro içerik olduğundan kilit işaretiyle. */
 export function ReportBadge() {
   const styles = useStyles();
   const { colors } = useTheme();

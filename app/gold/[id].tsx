@@ -41,7 +41,7 @@ export default function GoldRateDetailScreen() {
   const currencySwitcher = useCurrencySwitcher();
   const { openPaywall } = useSubscription();
   const onLockedTimeframe = useCallback(() => openPaywall('timeframe'), [openPaywall]);
-  const chart = useGoldRateChart(asset?.id ?? '');
+  const chart = useGoldRateChart(asset?.id ?? '', '1W');
   const expanded = useBreakpoint() === 'expanded';
 
   if (!asset) {
@@ -75,6 +75,7 @@ export default function GoldRateDetailScreen() {
               points={chart.points}
               currency={currency}
               livePrice={rate?.bid}
+              timestamp={rate?.changedAt}
               timeframe={chart.timeframe}
               timeframes={timeframes}
               onTimeframeChange={chart.setTimeframe}

@@ -23,7 +23,8 @@ function alignToLevel(points: CandlePoint[], level: number | undefined): CandleP
   const last = points[points.length - 1];
   if (!level || !last) return points;
   const factor = level / last.v;
-  if (Math.abs(factor - 1) > MAX_LEVEL_GAP) return points;
+  // last.v 0 ya da NaN ise katsayı bozulur ve tüm seriyi NaN yapar; seri olduğu gibi bırakılır.
+  if (!Number.isFinite(factor) || factor <= 0 || Math.abs(factor - 1) > MAX_LEVEL_GAP) return points;
   return points.map((p) => ({ t: p.t, v: Math.round(p.v * factor * 100) / 100 }));
 }
 

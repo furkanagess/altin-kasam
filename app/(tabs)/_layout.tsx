@@ -3,10 +3,11 @@ import { useBreakpoint } from '@/src/core/theme/web';
 import { useGoal } from '@/src/viewmodels/goal/GoalProvider';
 import { TabIcon } from '@/src/widgets/atoms/TabIcon';
 import { HeaderActions } from '@/src/widgets/molecules/HeaderActions';
-import { Redirect, Tabs } from 'expo-router';
+import { Redirect, Tabs, type ErrorBoundaryProps } from 'expo-router';
+import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import React from 'react';
 import { Platform, Text, View } from 'react-native';
-import { PriceTimestamp } from '@/src/widgets/molecules/PriceTimestamp';
+import { MarketStatusBadge } from '@/src/widgets/molecules/MarketStatusBadge';
 
 function TabLabel({ title, focused }: { title: string; focused: boolean }) {
   const { colors } = useTheme();
@@ -21,6 +22,11 @@ function TabLabel({ title, focused }: { title: string; focused: boolean }) {
       {title}
     </Text>
   );
+}
+
+/** Sekmelerdeki render hatası yalnızca sekme alanını hata ekranına çevirir; uygulama kabuğu ayakta kalır. */
+export function ErrorBoundary(props: ErrorBoundaryProps) {
+  return <AppErrorScreen {...props} scope="tabs" />;
 }
 
 export default function TabLayout() {
@@ -69,7 +75,7 @@ export default function TabLayout() {
           headerTitle: ({ children }) => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: colors.brand.ink }}>{children}</Text>
-              <PriceTimestamp />
+              <MarketStatusBadge />
             </View>
           ),
           tabBarLabel: ({ focused }) => <TabLabel title="Piyasa" focused={focused} />,

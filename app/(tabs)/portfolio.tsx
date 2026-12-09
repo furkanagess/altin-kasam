@@ -14,6 +14,7 @@ import { useGoalProgress } from '@/src/viewmodels/goal/useGoalProgress';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
 import { usePortfolioChart } from '@/src/viewmodels/portfolio/usePortfolioChart';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
+import { useZakat } from '@/src/viewmodels/zakat/ZakatProvider';
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { ProMark } from '@/src/widgets/atoms/ProMark';
@@ -35,7 +36,7 @@ import { PortfolioChartCard } from '@/src/widgets/organisms/PortfolioChartCard';
 import type { PortfolioPosition, PortfolioSnapshot } from '@/src/domain/models';
 import { router } from 'expo-router';
 import React, { useCallback, useMemo, useState } from 'react';
-import { ActivityIndicator, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
 
 function StatTile({
   label,
@@ -228,6 +229,7 @@ export default function PortfolioScreen() {
             detail="24 ayar gram"
           />
         </View>
+        <ZakatEntry />
     </>
   );
   const holdingsBlock = (
@@ -362,6 +364,30 @@ export default function PortfolioScreen() {
   );
 }
 
+/** Zekât ekranına giriş: nisaba göre durum ve bu yılki tutar tek satırda. */
+function ZakatEntry() {
+  const styles = useStyles();
+  const { summary } = useZakat();
+  const detail = !summary.gramPrice
+    ? 'Nisap ve zekât tutarı, hicri yıl takibi'
+    : summary.aboveNisab
+      ? `Nisabın üstünde · bu yıl ${formatMoney(summary.dueTry, 'TRY')}`
+      : 'Nisabın altında · zekât düşmüyor';
+  return (
+    <Pressable onPress={() => router.push('/zakat')} style={styles.zakatRow} accessibilityRole="button">
+      <View style={styles.flex}>
+        <AppText variant="bodyStrong">Zekât hesabı</AppText>
+        <AppText variant="caption" tone="secondary">
+          {detail}
+        </AppText>
+      </View>
+      <AppText variant="bodyStrong" tone="gold">
+        ›
+      </AppText>
+    </Pressable>
+  );
+}
+
 const useStyles = makeStyles((colors) => ({
   flex: { flex: 1 },
   chartActions: { flexDirection: 'row', alignItems: 'center', gap: paddings.xs },
@@ -392,4 +418,12 @@ const useStyles = makeStyles((colors) => ({
   actions: { flexDirection: 'row', gap: paddings.sm },
   proNote: { flexDirection: 'row', alignItems: 'center', gap: paddings.xs },
   list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border.subtle },
+  zakatRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: paddings.sm,
+    paddingVertical: paddings.sm,
+    borderBottomWidth: StyleSheet.hairlineWidth,
+    borderBottomColor: colors.border.subtle,
+  },
 }));

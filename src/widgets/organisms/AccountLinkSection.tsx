@@ -1,9 +1,7 @@
 import { appAlert } from '@/src/core/dialog/appAlert';
 import { AUTH_PROVIDER_LABELS, type AuthProviderId } from '@/src/core/constants/account';
 import { makeStyles, paddings, radii, typography, useTheme } from '@/src/core/theme';
-import { LEGAL_LINKS } from '@/src/core/constants/premium';
 import { useAccount } from '@/src/viewmodels/account/AccountProvider';
-import { router } from 'expo-router';
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import React, { useState } from 'react';
@@ -73,6 +71,9 @@ function ProviderButton({
               typography.bodyStrong,
               { color: fg, fontSize: typography.bodyStrong.fontSize * fontFactor },
             ]}
+            numberOfLines={1}
+            adjustsFontSizeToFit
+            minimumFontScale={0.8}
           >
             {label}
           </Text>
@@ -122,6 +123,8 @@ export function AccountLinkSection() {
             setBusy('signOut');
             try {
               await signOut();
+            } catch (error) {
+              appAlert('Bağlantı kesilemedi', errorMessage(error));
             } finally {
               setBusy(null);
             }
@@ -167,71 +170,66 @@ export function AccountLinkSection() {
           <View style={styles.linkedText}>
             <AppText variant="bodyStrong">{AUTH_PROVIDER_LABELS[account.provider]} hesabı bağlı</AppText>
             <AppText variant="caption" tone="secondary" numberOfLines={1}>
-              {who}
+              {who} · otomatik yedekleniyor
             </AppText>
           </View>
         </View>
-        <AppText variant="caption" tone="secondary">
-          Kasan, alarmların, aboneliğin, bildirim ve haber takiplerin bu hesaba otomatik yedekleniyor.
-        </AppText>
-        <AppButton label="Bağlantıyı kes" variant="secondary" loading={busy === 'signOut'} disabled={busy !== null} onPress={onSignOut} />
-        <AppButton label="Hesabı sil" variant="danger" loading={busy === 'delete'} disabled={busy !== null} onPress={onDelete} />
+        <View style={styles.row}>
+          <View style={styles.cell}>
+            <AppButton label="Bağlantıyı kes" variant="secondary" loading={busy === 'signOut'} disabled={busy !== null} onPress={onSignOut} />
+          </View>
+          <View style={styles.cell}>
+            <AppButton label="Hesabı sil" variant="danger" loading={busy === 'delete'} disabled={busy !== null} onPress={onDelete} />
+          </View>
+        </View>
       </View>
     );
   }
 
   return (
     <View style={styles.block}>
-      <AppText variant="bodyStrong">Hesabını bağla</AppText>
-      <AppText variant="caption" tone="secondary">
-        Kasan, alarmların, aboneliğin, analiz ve bildirim tercihlerin ile haber takiplerin hesabına taşınsın;
-        telefon değişse de kaybolmasın.
-      </AppText>
-      {/* App Store 1.2: koşullar (sıfır tolerans) giriş / hesap bağlamadan önce gösterilir. */}
-      <AppText variant="caption" tone="tertiary">
-        Hesabını bağlayarak{' '}
-        <AppText
-          variant="caption"
-          tone="gold"
-          accessibilityRole="link"
-          onPress={() =>
-            router.push({ pathname: '/reader', params: { url: LEGAL_LINKS.terms, title: 'Kullanım koşulları' } })
-          }
-        >
-          Kullanım Koşulları’nı (EULA)
-        </AppText>{' '}
-        kabul etmiş olursun.
-      </AppText>
-      {appleAvailable ? (
-        <ProviderButton
-          provider="apple"
-          loading={linking === 'apple'}
-          disabled={linking !== null}
-          onPress={() => void onLink('apple')}
-        />
-      ) : null}
-      {googleAvailable ? (
-        <ProviderButton
-          provider="google"
-          loading={linking === 'google'}
-          disabled={linking !== null}
-          onPress={() => void onLink('google')}
-        />
-      ) : null}
+      <View style={styles.titleText}>
+        <AppText variant="bodyStrong">Hesabını bağla</AppText>
+        <AppText variant="caption" tone="secondary">
+          Verilerin telefon değişse de kaybolmasın.
+        </AppText>
+      </View>
+      <View style={styles.row}>
+        {appleAvailable ? (
+          <ProviderButton
+            provider="apple"
+            loading={linking === 'apple'}
+            disabled={linking !== null}
+            onPress={() => void onLink('apple')}
+          />
+        ) : null}
+        {googleAvailable ? (
+          <ProviderButton
+            provider="google"
+            loading={linking === 'google'}
+            disabled={linking !== null}
+            onPress={() => void onLink('google')}
+          />
+        ) : null}
+      </View>
     </View>
   );
 }
 
 const useStyles = makeStyles((colors) => ({
   block: { gap: paddings.sm },
+  titleText: { gap: 2 },
+  row: { flexDirection: 'row', gap: paddings.xs },
+  cell: { flex: 1 },
   providerButton: {
+    flex: 1,
     minHeight: 48,
     borderRadius: radii.md,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: paddings.xs,
-    paddingHorizontal: paddings.lg,
+    paddingHorizontal: paddings.sm,
   },
   providerDark: { backgroundColor: '#000000' },
   providerLight: { backgroundColor: '#FFFFFF', borderWidth: 1, borderColor: '#DADCE0' },

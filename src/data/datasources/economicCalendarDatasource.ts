@@ -20,7 +20,11 @@ export class RemoteEconomicCalendarDatasource implements IEconomicCalendarDataso
   async fetchEvents(): Promise<EconomicEvent[]> {
     const response = await fetchJson<EconomicCalendarResponse>(ENDPOINT, TIMEOUT_MS);
     if (!Array.isArray(response.events)) throw new Error('Takvim yanıtı geçersiz');
-    return response.events;
+    // Tarihi okunamayan ya da kimliği/başlığı olmayan olay atlanır: listeler tarihi `Intl` ile
+    // biçimler, geçersiz tarih RangeError fırlatıp takvim ekranını düşürürdü.
+    return response.events.filter(
+      (e) => e && typeof e.id === 'string' && typeof e.title === 'string' && Number.isFinite(Date.parse(e.at)),
+    );
   }
 
   fetchReport(id: string): Promise<EconomicEventReport> {

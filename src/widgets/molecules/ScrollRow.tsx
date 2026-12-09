@@ -25,6 +25,8 @@ type Props = {
   /** Oklar kenardan bu kadar içeride durur (ör. sayfa kenar boşluğu). */
   arrowInset?: number;
   role?: 'radiogroup' | 'list';
+  /** `false`: devam okları gösterilmez (ör. dokunmatikte içeriğin üstüne binen kapak şeridi). */
+  arrows?: boolean;
   'aria-label'?: string;
 };
 
@@ -62,7 +64,7 @@ export function ScrollArrow({ side, onPress, inset, label }: ScrollArrowProps) {
 }
 
 /** Yatay kaydırılan satır; devamı olan tarafta ok gösterir, oka dokununca o yöne kayar. */
-export function ScrollRow({ children, style, contentContainerStyle, arrowInset = 6, ...a11y }: Props) {
+export function ScrollRow({ children, style, contentContainerStyle, arrowInset = 6, arrows = true, ...a11y }: Props) {
   const ref = useRef<ComponentRef<typeof ScrollView>>(null);
   const offset = useRef(0);
   const viewport = useRef(0);
@@ -118,8 +120,8 @@ export function ScrollRow({ children, style, contentContainerStyle, arrowInset =
       >
         {children}
       </ScrollView>
-      {edges.left ? <ScrollArrow side="left" inset={arrowInset} onPress={() => scrollBy(-1)} /> : null}
-      {edges.right ? <ScrollArrow side="right" inset={arrowInset} onPress={() => scrollBy(1)} /> : null}
+      {arrows && edges.left ? <ScrollArrow side="left" inset={arrowInset} onPress={() => scrollBy(-1)} /> : null}
+      {arrows && edges.right ? <ScrollArrow side="right" inset={arrowInset} onPress={() => scrollBy(1)} /> : null}
     </View>
   );
 }

@@ -186,9 +186,11 @@ App Store Connect → Abonelikler:
 - **Ücretsiz deneme** eklemeyi düşün (3-7 gün); dönüşümü artırabilir. Önce bir kez gerçek
   cihazda sandbox ile satın almayı test et.
 
-### C7. Özel Ürün Sayfaları (reklamdan önce hazır olsun)
+### C7. Özel Ürün Sayfaları (isteğe bağlı)
 
-App Store Connect → **Özel Ürün Sayfaları → Yeni**. İki sayfa:
+İlk ay 3 USD/gün bütçeyle **tek sayfa** kullanılır (varsayılan mağaza sayfası ya da P2); iki
+sayfayı karşılaştırmak bu hacimde sonuç vermez (`SEARCH_ADS_1_AYLIK_PLAN.md`, bölüm 5).
+Bütçe artırılan ayda test için App Store Connect → **Özel Ürün Sayfaları → Yeni**. İki sayfa:
 
 | Sayfa | Farklı olan | Bağlanacağı reklam grubu |
 | --- | --- | --- |
@@ -228,7 +230,7 @@ için gerekir.
 - [ ] App Privacy ve yaş derecelendirmesi dolduruldu
 - [ ] Gizlilik politikası ve kullanım koşulları adresleri yayında ve `EXPO_PUBLIC_*` ile bağlı
 - [ ] Abonelik fiyatları App Store Connect ve RevenueCat'te aynı; sandbox satın alma denendi
-- [ ] Özel Ürün Sayfaları P1 ve P2 gönderildi ve onaylandı
+- [ ] Reklamda kullanılacak tek mağaza sayfası hazır (Özel Ürün Sayfası kullanılacaksa onaylandı)
 - [ ] `EXPO_PUBLIC_STORE_URL` yayından sonra eklendi
 - [ ] Reklam planı: `SEARCH_ADS_1_AYLIK_PLAN.md`
 

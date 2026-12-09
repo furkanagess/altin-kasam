@@ -1,4 +1,5 @@
 import { STORE_LINKS } from '@/src/core/constants/stores';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { appAlert } from '@/src/core/dialog/appAlert';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
@@ -10,6 +11,7 @@ import {
   alarmValueNoun,
   formatAlarmValue,
   getAlarmAsset,
+  MARKET_ALARM_ASSET,
   type AlarmAsset,
 } from '@/src/core/constants/alarmAssets';
 import { GOLD_ASSETS } from '@/src/core/constants/goldAssets';
@@ -27,13 +29,13 @@ import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvi
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { GoldAssetIcon } from '@/src/widgets/atoms/GoldAssetIcon';
-import { GoldSilverRatioIcon, MetalIcon } from '@/src/widgets/atoms/MetalIcon';
+import { DollarIcon, DxyIcon, GoldSilverRatioIcon, MetalIcon, OilIcon } from '@/src/widgets/atoms/MetalIcon';
 import { TabIcon } from '@/src/widgets/atoms/TabIcon';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useState } from 'react';
-import { Linking, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
 
 type Direction = PriceAlarm['direction'];
 
@@ -77,6 +79,10 @@ function AssetIcon({ asset }: { asset: AlarmAsset }) {
   if (asset.kind === 'gold') return <GoldAssetIcon asset={asset.gold} size={30} maxWidth={64} />;
   if (asset.kind === 'metal' || asset.kind === 'ounce') return <MetalIcon symbol={asset.metal} size={40} />;
   if (asset.kind === 'ratio') return <GoldSilverRatioIcon size={40} />;
+  if (asset.kind === 'market') {
+    if (asset.market === 'dxy') return <DxyIcon size={40} />;
+    return asset.market === 'brent' ? <OilIcon size={40} /> : <DollarIcon size={40} />;
+  }
   return (
     <View style={styles.portfolioIcon}>
       <TabIcon name="portfolio" color={colors.brand.goldDeep} focused />
@@ -312,10 +318,13 @@ export default function AlarmScreen() {
   const { colors } = useTheme();
   const params = useLocalSearchParams<{ assetId?: string }>();
   const asset = getAlarmAsset(params.assetId ?? '') ?? getAlarmAsset(GOLD_ASSETS[0].id)!;
-  const prices = useAlarmPrices();
+  const { alarms, canAdd, addAlarm, removeAlarm, updateAlarm, markSeen } = useAlarms();
+  // DXY ve Brent ayrı kaynaktan gelir: bu ekran onlardan biri için açıksa ya da listede varsa çekilir.
+  const prices = useAlarmPrices(
+    [asset.id, ...alarms.map((a) => a.assetId)].some((id) => id === MARKET_ALARM_ASSET.dxy || id === MARKET_ALARM_ASSET.brent),
+  );
   const { openPaywall } = useSubscription();
   const { showSnackbar } = useSnackbar();
-  const { alarms, canAdd, addAlarm, removeAlarm, updateAlarm, markSeen } = useAlarms();
   const { reach } = useValueMoments();
   // Alarm ekranı açılınca bu varlığın tetiklenen alarmları görülmüş sayılır; ikondaki rozet kaybolur.
   useEffect(() => {
@@ -443,9 +452,9 @@ export default function AlarmScreen() {
         <AppText variant="h3">{mode === 'price' ? alarmTargetTitle(asset) : 'Değişim'}</AppText>
         {mode === 'price' ? (
           <View style={styles.lineRow}>
-            {asset.kind !== 'ratio' ? (
+            {asset.kind !== 'ratio' && !(asset.kind === 'market' && asset.market === 'dxy') ? (
               <AppText style={[styles.lineSymbol, tone]} accessibilityElementsHidden>
-                {asset.kind === 'ounce' ? '$' : '₺'}
+                {asset.kind === 'ounce' || (asset.kind === 'market' && asset.market === 'brent') ? '$' : '₺'}
               </AppText>
             ) : null}
             <TextInput
@@ -598,10 +607,10 @@ export default function AlarmScreen() {
             alarmı telefonundaki Altın Kasam uygulamasında kur.
           </AppText>
           <View style={styles.webNoteLinks}>
-            <AppText variant="caption" tone="gold" onPress={() => void Linking.openURL(STORE_LINKS.ios)}>
+            <AppText variant="caption" tone="gold" onPress={() => void openUrlSafely(STORE_LINKS.ios)}>
               App Store
             </AppText>
-            <AppText variant="caption" tone="gold" onPress={() => void Linking.openURL(STORE_LINKS.android)}>
+            <AppText variant="caption" tone="gold" onPress={() => void openUrlSafely(STORE_LINKS.android)}>
               Google Play
             </AppText>
           </View>

@@ -8,6 +8,7 @@ import { PortfolioProvider } from '@/src/viewmodels/portfolio/PortfolioProvider'
 import { SnackbarProvider } from '@/src/viewmodels/snackbar/SnackbarProvider';
 import { SubscriptionProvider } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { HomeWidgetProvider } from '@/src/viewmodels/widget/HomeWidgetProvider';
+import { ZakatProvider } from '@/src/viewmodels/zakat/ZakatProvider';
 import { AnalyticsTracker } from '@/src/providers/AnalyticsTracker';
 import React from 'react';
 
@@ -23,16 +24,19 @@ export function AppProviders({ children }: { children: React.ReactNode }) {
     <SubscriptionProvider>
       <GoalProvider>
         <MarketProvider>
-          <HomeWidgetProvider>
-            {/* Alarm, kasa toplam değerini de izlediği için kasanın içinde. */}
-            <PortfolioProvider>
+          {/* Alarm, kasa toplam değerini de izlediği için kasanın içinde. */}
+          <PortfolioProvider>
+            {/* Kasa widget'ı kasa değerlemesini kullandığı için widget sağlayıcısı kasanın içinde. */}
+            <HomeWidgetProvider>
+            <ZakatProvider>
               <AlarmProvider>
                 <CommunityProvider>
                   <EconomicCalendarProvider>{children}</EconomicCalendarProvider>
                 </CommunityProvider>
               </AlarmProvider>
-            </PortfolioProvider>
-          </HomeWidgetProvider>
+            </ZakatProvider>
+            </HomeWidgetProvider>
+          </PortfolioProvider>
         </MarketProvider>
       </GoalProvider>
     </SubscriptionProvider>

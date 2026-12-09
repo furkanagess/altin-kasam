@@ -3,6 +3,7 @@ import type { DayRange } from '@/src/domain/models';
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { formatMoney } from '@/src/utils/format';
 import { AppText } from '@/src/widgets/atoms/AppText';
+import { PriceTimeLabel } from '@/src/widgets/molecules/PriceTimestamp';
 import React, { memo, useEffect, useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, View } from 'react-native';
 import Animated, {
@@ -36,6 +37,10 @@ type Props = {
   onAlarm?: (id: string) => void;
   /** Verilirse açık detayın altında "Detay" düğmesi gösterilir (grafik ekranı). */
   onDetail?: (id: string) => void;
+  /** Fiyatın en son güncellendiği an; verilirse fiyatın altında saat olarak gösterilir. */
+  updatedAt?: number;
+  /** Fiyat güncel değil (çevrimdışı ya da son yenileme başarısız): saat uyarı rengine döner. */
+  stale?: boolean;
   /** Verilirse açık/kapalı durumu dışarıdan yönetilir (ör. listede aynı anda tek açık satır). */
   expanded?: boolean;
   onToggle?: (id: string) => void;
@@ -154,6 +159,8 @@ export const ExpandablePriceRow = memo(function ExpandablePriceRow({
   onAdd,
   onAlarm,
   onDetail,
+  updatedAt,
+  stale,
   expanded,
   onToggle,
 }: Props) {
@@ -191,9 +198,12 @@ export const ExpandablePriceRow = memo(function ExpandablePriceRow({
             </AppText>
           ) : null}
         </View>
-        <AppText variant="bodyStrong" style={styles.price} numberOfLines={1}>
-          {formatMoney(bid, currency)}
-        </AppText>
+        <View style={styles.priceBlock}>
+          <AppText variant="bodyStrong" style={styles.price} numberOfLines={1}>
+            {formatMoney(bid, currency)}
+          </AppText>
+          {updatedAt ? <PriceTimeLabel timestamp={updatedAt} stale={stale} compact /> : null}
+        </View>
         <Animated.View style={[styles.chevron, chevronStyle]}>
           <Svg width={14} height={14} viewBox="0 0 24 24" fill="none">
             <Path
@@ -268,6 +278,7 @@ const useStyles = makeStyles((colors) => ({
   name: { flex: 1, gap: 2 },
   // Sabit genişlikli rakamlar: fiyat güncellenince sütun genişliği, dolayısıyla satır düzeni değişmez.
   price: { textAlign: 'right', fontVariant: ['tabular-nums'] },
+  priceBlock: { alignItems: 'flex-end', gap: 2 },
   chevron: {
     width: 26,
     height: 26,

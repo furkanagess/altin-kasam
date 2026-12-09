@@ -37,12 +37,24 @@ type StageSize = { w: number; h: number; inner: number; compact: boolean };
 const StageContext = createContext<StageSize>({ w: 320, h: 420, inner: 280, compact: false });
 const useStage = () => useContext(StageContext);
 
+/** Sahnenin ekrana göre boyutu; onboarding destesi kartları aynı ölçüyle dizer. */
+export function onboardingStageSize(width: number, height: number) {
+  return { w: Math.min(width - 40, 380), h: Math.max(340, Math.min(Math.round(height * 0.53), 480)) };
+}
+
+/** Henüz demosu yüklenmemiş, destenin arkasında bekleyen kart: sahneyle aynı görünüm, içi boş. */
+export function StagePlaceholder() {
+  const styles = useStyles();
+  const { width, height } = useWindowSize();
+  const { w, h } = onboardingStageSize(width, height);
+  return <View style={[styles.stage, { width: w, height: h }]} />;
+}
+
 /** Karanlık sahne: telefonun genişliğine ve yüksekliğine göre büyür; demolar her temada aynı görünür. */
 function Stage({ children }: { children: React.ReactNode }) {
   const styles = useStyles();
   const { width, height } = useWindowSize();
-  const w = Math.min(width - 40, 380);
-  const h = Math.max(340, Math.min(Math.round(height * 0.53), 480));
+  const { w, h } = onboardingStageSize(width, height);
   const size: StageSize = { w, h, inner: w - paddings.lg * 2, compact: h < 410 };
   return (
     <StageContext.Provider value={size}>

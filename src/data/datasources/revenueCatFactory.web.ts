@@ -41,6 +41,15 @@ class LazyRevenueCatPurchasesDatasource implements IPurchasesDatasource {
   reset() {
     return this.load().then((d) => d.reset());
   }
+  appUserId() {
+    return this.load().then((d) => d.appUserId());
+  }
+  refresh() {
+    return this.load().then((d) => d.refresh());
+  }
+  premiumEndsAt() {
+    return this.load().then((d) => d.premiumEndsAt());
+  }
 
   onPremiumChange(listener: (premium: boolean) => void): () => void {
     let unsubscribe: (() => void) | null = null;

@@ -1,0 +1,37 @@
+# Fly.io yapılandırması: fiyat aracısı TEK makinede ve sürekli açık çalışır (Hasfiyat Starter
+# pakette 1 eşzamanlı WebSocket bağlantısı var; iki makine aynı hak için yarışır).
+# İlk dağıtım: `fly deploy --ha=false` (Fly varsayılan olarak 2 makine açar).
+
+app = "altin-kasam-relay"
+primary_region = "fra"
+
+[env]
+  PORT = "8080"
+
+[http_service]
+  internal_port = 8080
+  force_https = true
+  # Uyku yok: makine durursa akış ve istemci bağlantıları kopar.
+  auto_stop_machines = "off"
+  auto_start_machines = true
+  min_machines_running = 1
+
+  [http_service.concurrency]
+    type = "connections"
+    soft_limit = 4000
+    hard_limit = 5000
+
+  [[http_service.checks]]
+    grace_period = "15s"
+    interval = "30s"
+    method = "GET"
+    path = "/health"
+    timeout = "5s"
+
+[deploy]
+  # Tek makinede rolling: eski makine durdurulup yenisi başlatılır, iki kopya aynı anda bağlanmaz.
+  strategy = "rolling"
+
+[[vm]]
+  size = "shared-cpu-1x"
+  memory = "512mb"

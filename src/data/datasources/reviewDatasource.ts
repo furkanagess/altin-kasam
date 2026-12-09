@@ -1,6 +1,7 @@
 import { appAlert } from '@/src/core/dialog/appAlert';
 import { engagementDatasource } from '@/src/data/datasources/engagementDatasource';
-import { Linking, Platform } from 'react-native';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
+import { Platform } from 'react-native';
 
 type StoreReviewModule = typeof import('expo-store-review');
 
@@ -45,7 +46,7 @@ export const reviewDatasource = {
               { text: 'Vazgeç', style: 'cancel' },
               {
                 text: 'E-posta yaz',
-                onPress: () => void Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Altın Kasam geri bildirim`),
+                onPress: () => void openUrlSafely(`mailto:${SUPPORT_EMAIL}?subject=Altın Kasam geri bildirim`),
               },
             ]);
           },

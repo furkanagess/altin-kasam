@@ -36,6 +36,9 @@ const EXTREME_LABEL_WIDTH = 96;
 const MARKER_R = 6;
 /** Eksen etiketlerinin ve dikey kılavuz çizgilerinin konumu (0 = sol, 1 = sağ). */
 const TICKS = [0, 1 / 3, 2 / 3, 1];
+
+/** Zamanı ve değeri sonlu sayı olan nokta; diğerleri SVG path'ini bozar. */
+const isFinitePoint = (p: CandlePoint) => Number.isFinite(p.t) && Number.isFinite(p.v);
 const TICK_GRANULARITY: Record<Timeframe, 'time' | 'day' | 'month'> = {
   '1D': 'time',
   '1W': 'day',
@@ -100,6 +103,13 @@ type Props = {
   bare?: boolean;
   /** Saat başka yerde (ör. ekran başlığında) gösteriliyorsa grafikte gizlenir. */
   hideTimestamp?: boolean;
+  /** Gösterilen birimin kendi son güncelleme saati; verilmezse son piyasa verisinin geliş saati. */
+  timestamp?: number;
+  /**
+   * Saat canlı piyasa akışından değilse (ör. DXY serisi) false: piyasa akışı güncel değilken uyarı
+   * rengine dönmez.
+   */
+  timestampFromMarket?: boolean;
   /**
    * Çizim alanının genişliği biliniyorsa (ör. sayfalayıcıda sayfa genişliği) doğrudan verilir;
    * grafik kendi alanını ayrıca ölçmez. Web'de iç içe ölçümler düzen değişirken ara bir değer
@@ -183,6 +193,8 @@ export function PriceChart({
   changeExtra,
   bare,
   hideTimestamp,
+  timestamp,
+  timestampFromMarket = true,
   plotWidth,
 }: Props) {
   const styles = useStyles();
@@ -193,16 +205,20 @@ export function PriceChart({
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
 
   const series = useMemo(() => {
-    const last = points[points.length - 1];
-    if (!livePrice || points.length < 2 || !last) return points;
-    return [...points.slice(0, -1), { t: last.t, v: livePrice }];
+    // NaN/Infinity içeren nokta path'e "MNaN,NaN" olarak girer; react-native-svg Android'de bunu
+    // ayrıştıramayınca native hata fırlatır ve uygulama kapanır. Bozuk noktalar çizimden önce ayıklanır.
+    const valid = points.every(isFinitePoint) ? points : points.filter(isFinitePoint);
+    const last = valid[valid.length - 1];
+    if (!livePrice || !Number.isFinite(livePrice) || valid.length < 2 || !last) return valid;
+    return [...valid.slice(0, -1), { t: last.t, v: livePrice }];
   }, [points, livePrice]);
 
   const format = formatValue ?? ((value: number) => formatMoney(value, currency));
   const formatSigned = formatValue
     ? (value: number) => `${value > 0 ? '+' : ''}${formatValue(value)}`
     : (value: number) => formatSignedMoney(value, currency);
-  const baselineNow = baseline?.length === series.length ? baseline[baseline.length - 1] : undefined;
+  const baselineLast = baseline?.length === series.length ? baseline[baseline.length - 1] : undefined;
+  const baselineNow = baselineLast != null && Number.isFinite(baselineLast) ? baselineLast : undefined;
 
   // Zaman ekseni: tam periyotta x zamana göre, değilse nokta sırasına göre yerleşir.
   const domain = useMemo(() => {
@@ -308,6 +324,19 @@ export function PriceChart({
     [geometry, markers],
   );
   const activeIsMarker = activeIndex != null && !!markers?.includes(activeIndex);
+  const showTimestamp = !!livePrice && !hideTimestamp;
+  // Gezinilen noktanın tarihi; yer tutan satır varsa onun üstüne biner (bkz. başlık).
+  const activeDate = active ? (
+    <AppText
+      variant="caption"
+      tone="secondary"
+      numberOfLines={1}
+      style={showTimestamp || changeExtra ? styles.activeDateOverlay : undefined}
+    >
+      {formatChartDate(active.t, showTime)}
+      {activeIsMarker && markerLabel ? ` · ${markerLabel}` : ''}
+    </AppText>
+  ) : null;
 
   // Çizim alanı kart kenarına kadar uzanır; etiketler kartın iç boşluğunda kalır.
   const extremeLabelLeft = (index: number) =>
@@ -360,14 +389,33 @@ export function PriceChart({
               </AppText>
             </View>
           ) : null}
-          {!active ? changeExtra : null}
-          {!active && livePrice && !hideTimestamp ? <PriceTimestamp /> : null}
-          {active ? (
-            <AppText variant="caption" tone="secondary">
-              {formatChartDate(active.t, showTime)}
-              {activeIsMarker && markerLabel ? ` · ${markerLabel}` : ''}
-            </AppText>
+          {/* Gezinirken ek satırlar (ör. "Bugün") ve saat yerinde gizlenir, tarih onların üstüne biner:
+              başlık yüksekliği değişmez, grafik alanı oynamaz. */}
+          {changeExtra ? (
+            <View>
+              <View
+                style={active && styles.invisible}
+                importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}
+                accessibilityElementsHidden={!!active}
+              >
+                {changeExtra}
+              </View>
+              {active && !showTimestamp ? activeDate : null}
+            </View>
           ) : null}
+          {showTimestamp ? (
+            <View>
+              <View
+                style={active && styles.invisible}
+                importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}
+                accessibilityElementsHidden={!!active}
+              >
+                <PriceTimestamp timestamp={timestamp} market={timestampFromMarket} />
+              </View>
+              {active ? activeDate : null}
+            </View>
+          ) : null}
+          {active && !showTimestamp && !changeExtra ? activeDate : null}
           {headerBottom ? <View style={styles.headerBottom}>{headerBottom}</View> : null}
         </View>
       </View>
@@ -556,6 +604,8 @@ const useStyles = makeStyles((colors) => ({
   wrapBare: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   plotBare: { marginHorizontal: -paddings.screen },
   headerBottom: { marginLeft: 'auto', alignSelf: 'center' },
+  invisible: { opacity: 0 },
+  activeDateOverlay: { position: 'absolute', left: 0, top: 0 },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

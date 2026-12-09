@@ -119,8 +119,12 @@ Geçmiş istekleri için üst sınır, anahtar sayısı ÷ TTL × `L`: 12 temel 
   son görüntü bir dosyaya (Firestore ya da Hosting) yazılır; istemciler ve alarm kontrolü yalnızca
   bu dosyayı okur. Hasfiyat'a giden istek **kullanıcı sayısından ve konumdan tamamen bağımsız**,
   `piyasa dakikası × sıklık` olur. Maliyeti: Firebase kullanımı ve fiyatların dakikalık güncellenmesi.
-- **WebSocket ya da webhook.** Hasfiyat'ın WebSocket'i kotaya girmiyorsa sürekli çalışan küçük bir
-  sunucu aynı görüntüyü saniyelik üretebilir. Hasfiyat sözleşmesi doğrulanmadan uygulanmamalı.
+- **WebSocket (7 Aralık 2026'da uygulandı; aracı `https://altin-kasam-relay.fly.dev`'de çalışıyor, uygulama sürümü henüz çıkmadı).** Hasfiyat dokümanına göre akış REST
+  kotasından düşmez; Starter pakette 1 eşzamanlı bağlantı vardır. Ölçüm: ~1,5 sn'de bir 36 kalemlik
+  tam liste (1,9 KB), yalnızca `title/buy/sell`. `relay/` aracı sunucusu tek bağlantıyı tutar,
+  uygulamalara yalnızca değişen kalemleri yollar, günlük istatistiği 5 dk'da bir REST'ten alır
+  (~8.640 istek/ay) ve `/api/prices`'a `/snapshot` ile kaynak olur (`PRICE_RELAY_URL`). Kurulum ve
+  dağıtım: `relay/README.md`.
 - **TTL ayarı.** Kota hâlâ yetmiyorsa en ucuz kaldıraç `PRICES_TTL_OPEN_S` ve `POLL_INTERVAL_MS`
   değerlerini birlikte 30-60 sn yapmaktır (fiyat gecikmesi artar, yalnızca bu iki sabit değişir).
 

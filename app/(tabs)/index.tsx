@@ -9,7 +9,7 @@ import {
   type Timeframe,
 } from '@/src/core/constants/app';
 import { GOLD_ASSETS, goldAssetRowText } from '@/src/core/constants/goldAssets';
-import { makeStyles, paddings, radii } from '@/src/core/theme';
+import { makeStyles, paddings } from '@/src/core/theme';
 import { BRENT, MetalSymbol } from '@/src/domain/enums';
 import type { CandlePoint } from '@/src/domain/models';
 import {
@@ -21,12 +21,16 @@ import {
 import { useBrentCurrencySwitcher, useChartCurrencySwitcher } from '@/src/viewmodels/market/useCurrencySwitcher';
 import { useMarketTicker } from '@/src/viewmodels/market/useMarketTicker';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
-import { AppText } from '@/src/widgets/atoms/AppText';
 import { GoldAssetIcon } from '@/src/widgets/atoms/GoldAssetIcon';
-import { MetalIcon, OilIcon } from '@/src/widgets/atoms/MetalIcon';
+import { DollarIcon, DxyIcon, GoldSilverRatioIcon, MetalIcon, OilIcon } from '@/src/widgets/atoms/MetalIcon';
 import { AlarmButton } from '@/src/widgets/molecules/AlarmButton';
 import { FullscreenButton } from '@/src/widgets/molecules/FullscreenButton';
-import { METAL_ALARM_ASSET, OUNCE_ALARM_ASSET } from '@/src/core/constants/alarmAssets';
+import { MARKET_ALARM_ASSET, METAL_ALARM_ASSET, OUNCE_ALARM_ASSET, RATIO_ALARM_ID } from '@/src/core/constants/alarmAssets';
+import { formatMoney, formatNumber } from '@/src/utils/format';
+import { useGoldSilverRatioChart } from '@/src/viewmodels/market/useGoldSilverRatioChart';
+import { useDollarChart } from '@/src/viewmodels/market/useDollarChart';
+import type { DollarChartId } from '@/src/data/datasources/dollarHistoryDatasource';
+import { GoldSilverRatioCard } from '@/src/widgets/organisms/GoldSilverRatioCard';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { TourTarget } from '@/src/widgets/atoms/TourTarget';
 import { CurrencySwitcher } from '@/src/widgets/molecules/CurrencySwitcher';
@@ -34,13 +38,14 @@ import { EmptyState } from '@/src/widgets/molecules/EmptyState';
 import { ExpandablePriceRow } from '@/src/widgets/molecules/ExpandablePriceRow';
 import { WideColumns } from '@/src/widgets/molecules/WideColumns';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
-import { TopTabs } from '@/src/widgets/molecules/TopTabs';
+import { AssetSwitcher, type AssetSwitcherItem } from '@/src/widgets/molecules/AssetSwitcher';
 import { UnitSwitcher } from '@/src/widgets/molecules/UnitSwitcher';
 import { MarketTicker } from '@/src/widgets/organisms/MarketTicker';
 import { InfoSheet } from '@/src/widgets/organisms/InfoSheet';
 import { InfoButton } from '@/src/widgets/molecules/InfoButton';
 import { MARKET_INFO, type MarketInfoId } from '@/src/core/constants/marketInfo';
 import { PriceChart } from '@/src/widgets/organisms/PriceChart';
+import { useNetworkStatus } from '@/src/viewmodels/network/useNetworkStatus';
 import { router, useLocalSearchParams } from 'expo-router';
 import React, {
   memo,
@@ -52,7 +57,6 @@ import React, {
   type ReactNode,
 } from 'react';
 import {
-  Pressable,
   ScrollView as RNScrollView,
   StyleSheet,
   View,
@@ -80,6 +84,8 @@ type ChartPageProps = {
   points: CandlePoint[] | undefined;
   loading: boolean;
   livePrice: number | undefined;
+  /** Gösterilen fiyatın (gram ya da ons) en son değiştiği an; fiyatın altında saat olarak. */
+  updatedAt: number | undefined;
   currency: Currency;
   unit: ChartUnit;
   onUnitChange: (unit: ChartUnit) => void;
@@ -100,6 +106,7 @@ const ChartPage = memo(function ChartPage({
   points,
   loading,
   livePrice,
+  updatedAt,
   currency,
   unit,
   onUnitChange,
@@ -113,12 +120,14 @@ const ChartPage = memo(function ChartPage({
 }: ChartPageProps) {
   const styles = useStyles();
   const isBrent = symbol === BRENT;
-  // Brent'te alarm, ons ve metal detayı yoktur; fiyat son grafik noktasıdır.
-  const alarmAssetId = isBrent ? undefined : (unit === 'ounce' ? OUNCE_ALARM_ASSET : METAL_ALARM_ASSET)[symbol];
+  // Brent'te ons ve metal detayı yoktur; fiyat son grafik noktasıdır, alarmı varil fiyatına (USD) kurulur.
+  const alarmAssetId = isBrent ? MARKET_ALARM_ASSET.brent : (unit === 'ounce' ? OUNCE_ALARM_ASSET : METAL_ALARM_ASSET)[symbol];
   return (
     <View style={[styles.page, { width }]}>
       <PriceChart
-        hideTimestamp
+        // Brent'in canlı kalem saati yok; metallerde birimin kendi son güncelleme saati gösterilir.
+        hideTimestamp={isBrent || !updatedAt}
+        timestamp={updatedAt}
         // Grafik alanı sayfanın tam genişliğidir (`plotBare` kenar boşluğunu geri alır).
         plotWidth={width}
         height={chartHeight}
@@ -140,7 +149,7 @@ const ChartPage = memo(function ChartPage({
               <AlarmButton
                 assetId={alarmAssetId}
                 onPress={() => openAlarm(alarmAssetId)}
-                accessibilityLabel={`${PAGE_NAMES[symbol]}${unit === 'ounce' ? ' onsu' : ''} için fiyat alarmı`}
+                accessibilityLabel={`${PAGE_NAMES[symbol]}${unit === 'ounce' && !isBrent ? ' onsu' : ''} için fiyat alarmı`}
               />
             ) : null}
             {isBrent ? null : (
@@ -171,10 +180,134 @@ const PAGE_NAMES: Record<ChartSymbol, string> = {
   [MetalSymbol.XAG]: 'Gümüş',
 };
 
-const CHART_TABS = CHART_SYMBOLS.map((symbol) => ({ id: symbol, label: PAGE_NAMES[symbol] }));
+/** Grafik sekmesinin son sayfası: altın/gümüş rasyosu (Analiz ekranından taşındı). */
+const RATIO_PAGE = 'ratio';
+/** Dolar grafikleri metallerden sonra gelir; kendi periyotlarıyla, sayfa açılınca yüklenir. */
+const DOLLAR_PAGES = ['usdtry', 'dxy'] as const satisfies readonly DollarChartId[];
+type ChartPageId = ChartSymbol | DollarChartId | typeof RATIO_PAGE;
+const PAGE_IDS: readonly ChartPageId[] = [MetalSymbol.XAU, MetalSymbol.XAG, ...DOLLAR_PAGES, BRENT, RATIO_PAGE];
+/** Seri yükleyen, ilk kez yaklaşılınca çizilen sayfalar (açılışta fazladan istek yapılmasın). */
+const LAZY_PAGES: readonly ChartPageId[] = [...DOLLAR_PAGES, RATIO_PAGE];
+const isChartSymbol = (id: ChartPageId): id is ChartSymbol => (CHART_SYMBOLS as readonly string[]).includes(id);
+const isDollarPage = (id: ChartPageId): id is DollarChartId => (DOLLAR_PAGES as readonly string[]).includes(id);
+
+const SWITCHER_ICON = 24;
+/** Seçici çipleri: kısa ad ve simge; ekran okuyucu tam adı okur. */
+const CHART_TABS: Record<ChartPageId, AssetSwitcherItem<ChartPageId>> = {
+  [MetalSymbol.XAU]: { id: MetalSymbol.XAU, label: 'Altın', icon: <MetalIcon symbol={MetalSymbol.XAU} size={SWITCHER_ICON} /> },
+  [MetalSymbol.XAG]: { id: MetalSymbol.XAG, label: 'Gümüş', icon: <MetalIcon symbol={MetalSymbol.XAG} size={SWITCHER_ICON} /> },
+  usdtry: { id: 'usdtry', label: 'Dolar', accessibilityLabel: 'Dolar/TL', icon: <DollarIcon size={SWITCHER_ICON} /> },
+  dxy: { id: 'dxy', label: 'DXY', accessibilityLabel: 'Dolar endeksi', icon: <DxyIcon size={SWITCHER_ICON} /> },
+  [BRENT]: { id: BRENT, label: 'Petrol', accessibilityLabel: 'Brent petrol', icon: <OilIcon size={SWITCHER_ICON} /> },
+  [RATIO_PAGE]: {
+    id: RATIO_PAGE,
+    label: 'Rasyo',
+    accessibilityLabel: 'Altın/Gümüş rasyosu',
+    icon: <GoldSilverRatioIcon size={SWITCHER_ICON} />,
+  },
+};
+const SWITCHER_ITEMS = PAGE_IDS.map((id) => CHART_TABS[id]);
+
+const DOLLAR_PAGE_INFO = {
+  usdtry: { info: 'usdtry', infoLabel: 'Dolar neden önemli?', format: (v: number) => formatMoney(v, 'TRY') },
+  dxy: { info: 'dxy', infoLabel: 'Dolar endeksi (DXY) nedir?', format: formatNumber },
+} as const satisfies Record<DollarChartId, { info: MarketInfoId; infoLabel: string; format: (v: number) => string }>;
+
+type DollarChartPageProps = {
+  id: DollarChartId;
+  width: number;
+  chartHeight?: number;
+  onLockedTimeframe: () => void;
+  onInfo: (id: MarketInfoId) => void;
+};
+
+/** Dolar (USD/TL) ya da DXY sayfası: birim ve para birimi seçicisi yoktur; ⓘ ile kısa açıklama ve alarm. */
+const DollarChartPage = memo(function DollarChartPage({ id, width, chartHeight, onLockedTimeframe, onInfo }: DollarChartPageProps) {
+  const styles = useStyles();
+  const chart = useDollarChart(id, '1W');
+  const meta = DOLLAR_PAGE_INFO[id];
+  return (
+    <View style={[styles.page, { width }]}>
+      <PriceChart
+        hideTimestamp={!chart.updatedAt}
+        timestamp={chart.updatedAt}
+        timestampFromMarket={id === 'usdtry'}
+        plotWidth={width}
+        height={chartHeight}
+        points={chart.points}
+        currency={id === 'usdtry' ? 'TRY' : 'USD'}
+        livePrice={chart.live}
+        formatValue={meta.format}
+        timeframe={chart.timeframe}
+        timeframes={chart.timeframes}
+        onTimeframeChange={chart.setTimeframe}
+        lockedTimeframes={chart.lockedTimeframes}
+        onLockedTimeframe={onLockedTimeframe}
+        loading={chart.loading}
+        headerLeft={id === 'dxy' ? <DxyIcon /> : <DollarIcon />}
+        headerRight={
+          <View style={styles.chartActions}>
+            <InfoButton label={meta.infoLabel} onPress={() => onInfo(meta.info)} />
+            <AlarmButton
+              assetId={MARKET_ALARM_ASSET[id]}
+              onPress={() => openAlarm(MARKET_ALARM_ASSET[id])}
+              accessibilityLabel={`${id === 'dxy' ? 'Dolar endeksi' : 'Dolar'} için alarm`}
+            />
+          </View>
+        }
+        bare
+      />
+    </View>
+  );
+});
+
+type RatioChartPageProps = {
+  width: number;
+  chartHeight?: number;
+  onLockedTimeframe: () => void;
+  onInfo: () => void;
+};
+
+/** Altın/gümüş rasyosu sayfası; serisi yalnızca sayfa ilk açıldığında çekilir. */
+const RatioChartPage = memo(function RatioChartPage({ width, chartHeight, onLockedTimeframe, onInfo }: RatioChartPageProps) {
+  const styles = useStyles();
+  const ratioChart = useGoldSilverRatioChart('1W');
+  return (
+    <View style={[styles.page, { width }]}>
+      <PriceChart
+        hideTimestamp={!ratioChart.updatedAt}
+        timestamp={ratioChart.updatedAt}
+        plotWidth={width}
+        height={chartHeight}
+        points={ratioChart.points}
+        currency="USD"
+        livePrice={ratioChart.ratio}
+        formatValue={formatNumber}
+        timeframe={ratioChart.timeframe}
+        timeframes={ratioChart.timeframes}
+        onTimeframeChange={ratioChart.setTimeframe}
+        lockedTimeframes={ratioChart.lockedTimeframes}
+        onLockedTimeframe={onLockedTimeframe}
+        loading={ratioChart.loading}
+        headerLeft={<GoldSilverRatioIcon />}
+        headerRight={
+          <View style={styles.chartActions}>
+            <InfoButton label="Altın/Gümüş rasyosu nedir?" onPress={onInfo} />
+            <AlarmButton
+              assetId={RATIO_ALARM_ID}
+              onPress={() => openAlarm(RATIO_ALARM_ID)}
+              accessibilityLabel="Altın/Gümüş rasyosu için alarm"
+            />
+          </View>
+        }
+        bare
+      />
+    </View>
+  );
+});
 
 /** Metal grafikleri yan yana sayfalardır; hepsinin verisi hazır tutulur. */
-function MarketChartSection() {
+function MarketChartSection({ onInfo }: { onInfo: (id: MarketInfoId) => void }) {
   const styles = useStyles();
   const { displayQuotes, displayOunceQuotes, timeframes, lockedTimeframes } = useMarketViewModel();
   const { timeframe, setTimeframe, unit, setUnit, chartCurrency, brentCurrency, charts, chartLoading } = useMarketChart();
@@ -189,6 +322,13 @@ function MarketChartSection() {
   const [pageWidth, setPageWidth] = useState(0);
   const [page, setPage] = useState(0);
   const pageRef = useRef(0);
+  // Dolar ve rasyo sayfaları ilk kez yaklaşılana kadar çizilmez (açılışta fazladan geçmiş isteği yapılmasın).
+  const [mountedPages, setMountedPages] = useState<ReadonlySet<ChartPageId>>(() => new Set());
+  const mountPage = useCallback((id: ChartPageId | undefined) => {
+    if (!id || !LAZY_PAGES.includes(id)) return;
+    setMountedPages((prev) => (prev.has(id) ? prev : new Set(prev).add(id)));
+  }, []);
+  const onRatioInfo = useCallback(() => onInfo('goldSilverRatio'), [onInfo]);
   // Sayfa genişliği; web'de ayrıca doğrudan tarayıcıdan izlenir, çünkü react-native-web `onLayout`'u
   // pencere boyutu değişince birkaç saniye gecikebiliyor (o arada sayfalar yan yana taşıyordu).
   const pagerWrapRef = useRef<ComponentRef<typeof View>>(null);
@@ -203,14 +343,17 @@ function MarketChartSection() {
     (e: NativeSyntheticEvent<NativeScrollEvent>) => {
       if (!pageWidth) return;
       const x = e.nativeEvent.contentOffset.x;
+      // Kaydırırken yaklaşılan sayfa çizilmeye başlar (boş görünmesin).
+      mountPage(PAGE_IDS[Math.floor(x / pageWidth) + 1]);
+      mountPage(PAGE_IDS[Math.ceil(x / pageWidth)]);
       const index = Math.round(x / pageWidth);
       if (Math.abs(x - index * pageWidth) > 1) return;
-      const next = Math.min(CHART_SYMBOLS.length - 1, Math.max(0, index));
+      const next = Math.min(PAGE_IDS.length - 1, Math.max(0, index));
       if (next === pageRef.current) return;
       pageRef.current = next;
       setPage(next);
     },
-    [pageWidth],
+    [pageWidth, mountPage],
   );
 
   const goTo = (index: number) => {
@@ -223,7 +366,7 @@ function MarketChartSection() {
   // durumu kaydırma olayında (`settle`) güncellenir.
   const { metal, at } = useLocalSearchParams<{ metal?: string; at?: string }>();
   useEffect(() => {
-    const index = CHART_SYMBOLS.indexOf(metal as ChartSymbol);
+    const index = PAGE_IDS.indexOf(metal as ChartPageId);
     if (index < 0 || !pageWidth) return;
     pagerRef.current?.scrollTo({ x: index * pageWidth, animated: true });
   }, [metal, at, pageWidth]);
@@ -232,10 +375,14 @@ function MarketChartSection() {
     <View style={styles.chartSection}>
 
       <TourTarget id="chart-tabs" style={styles.chartTabs}>
-        <TopTabs
-          tabs={CHART_TABS}
-          value={CHART_SYMBOLS[page]}
-          onChange={(symbol) => goTo(CHART_SYMBOLS.indexOf(symbol))}
+        <AssetSwitcher
+          items={SWITCHER_ITEMS}
+          value={PAGE_IDS[page]}
+          onChange={(id) => {
+            // Sekmeye dokununca sayfa kaydırılmadan önce çizilsin; boş sayfa görünmesin.
+            mountPage(id);
+            goTo(PAGE_IDS.indexOf(id));
+          }}
         />
       </TourTarget>
 
@@ -252,14 +399,40 @@ function MarketChartSection() {
           onScroll={settle}
           onMomentumScrollEnd={settle}
         >
-          {CHART_SYMBOLS.map((symbol) => (
+          {PAGE_IDS.map((id) => {
+            if (LAZY_PAGES.includes(id) && !mountedPages.has(id)) return <View key={id} style={{ width: pageWidth }} />;
+            if (isDollarPage(id))
+              return (
+                <DollarChartPage
+                  key={id}
+                  id={id}
+                  width={pageWidth}
+                  chartHeight={chartHeight}
+                  onLockedTimeframe={onLockedTimeframe}
+                  onInfo={onInfo}
+                />
+              );
+            if (!isChartSymbol(id))
+              return (
+                <RatioChartPage
+                  key={id}
+                  width={pageWidth}
+                  chartHeight={chartHeight}
+                  onLockedTimeframe={onLockedTimeframe}
+                  onInfo={onRatioInfo}
+                />
+              );
+            const symbol = id;
+            const liveQuote = (unit === 'ounce' ? displayOunceQuotes : displayQuotes).find((q) => q.symbol === symbol);
+            return (
             <ChartPage
               key={symbol}
-            symbol={symbol}
-            width={pageWidth}
+              symbol={symbol}
+              width={pageWidth}
               points={charts[symbol]?.points}
               loading={chartLoading[symbol]}
-              livePrice={(unit === 'ounce' ? displayOunceQuotes : displayQuotes).find((q) => q.symbol === symbol)?.bid}
+              livePrice={liveQuote?.bid}
+              updatedAt={liveQuote?.changedAt}
               currency={symbol === BRENT ? brentCurrency : chartCurrency}
               unit={unit}
               onUnitChange={setUnit}
@@ -271,7 +444,8 @@ function MarketChartSection() {
               currencySwitcher={symbol === BRENT ? brentSwitcher : currencySwitcher}
               chartHeight={chartHeight}
             />
-          ))}
+            );
+          })}
         </ScrollView>
         </View>
       </TourTarget>
@@ -285,7 +459,10 @@ export const generateMetadata: GenerateMetadataFunction = () => pageMetadata({})
 
 export default function MarketScreen() {
   const styles = useStyles();
-  const { state, error, displayGoldRates: goldRates, currency, refresh } = useMarketViewModel();
+  const { state, error, displayGoldRates: goldRates, currency, refresh, snapshot } = useMarketViewModel();
+  const ratio = snapshot?.goldSilverRatio;
+  const { isOffline } = useNetworkStatus();
+  const priceStale = isOffline || !!snapshot?.stale;
   const ticker = useMarketTicker();
   const [info, setInfo] = useState<MarketInfoId | null>(null);
   // Listede aynı anda tek satır açık: başka satıra dokununca önceki kapanır. İlk açılışta 24 ayar gram altın açıktır.
@@ -317,7 +494,7 @@ export default function MarketScreen() {
           trailing={showAdColumn ? <WebAdSlot id="market-right" /> : null}
           main={
             <>
-              <MarketChartSection />
+              <MarketChartSection onInfo={setInfo} />
 
               {state === 'error' ? (
                 <EmptyState
@@ -327,22 +504,6 @@ export default function MarketScreen() {
                   onAction={() => void refresh()}
                 />
               ) : null}
-
-              <Pressable
-                style={styles.widgetEntry}
-                onPress={() => router.push('/widget')}
-                accessibilityRole="button"
-              >
-                <View style={styles.widgetEntryText}>
-                  <View style={styles.widgetEntryTitle}>
-                    <AppText variant="bodyStrong">Ana ekran widget’ı</AppText>
-                  </View>
-                  <AppText variant="caption" tone="secondary">
-                    Gram altın fiyatı telefonunun ana ekranında, ücretsiz
-                  </AppText>
-                </View>
-                <AppText variant="bodyStrong" tone="gold">›</AppText>
-              </Pressable>
             </>
           }
           aside={
@@ -366,6 +527,8 @@ export default function MarketScreen() {
                       onAdd={openAddHolding}
                       onAlarm={openAlarm}
                       onDetail={openDetail}
+                      updatedAt={rate.changedAt}
+                      stale={priceStale}
                       expanded={openGoldId === asset.id}
                       onToggle={toggleGold}
                       icon={GOLD_ICONS[asset.id]}
@@ -377,7 +540,11 @@ export default function MarketScreen() {
           }
         />
       </Screen>
-      {info ? <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)} /> : null}
+      {info ? (
+        <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)}>
+          {info === 'goldSilverRatio' && ratio ? <GoldSilverRatioCard ratio={ratio} showTitle={false} /> : null}
+        </InfoSheet>
+      ) : null}
     </View>
   );
 }
@@ -397,16 +564,4 @@ const useStyles = makeStyles((colors) => ({
     borderTopWidth: StyleSheet.hairlineWidth,
     borderTopColor: colors.border.subtle,
   },
-  widgetEntry: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: paddings.sm,
-    padding: paddings.card,
-    borderRadius: radii.lg,
-    borderWidth: 1,
-    borderColor: colors.brand.goldSoft,
-    backgroundColor: colors.surface.goldTint,
-  },
-  widgetEntryText: { flex: 1, gap: 2 },
-  widgetEntryTitle: { flexDirection: 'row', alignItems: 'center', gap: 6 },
 }));

@@ -1,7 +1,6 @@
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import type { MetalInsight } from '@/src/domain/models';
 import { AppText } from '@/src/widgets/atoms/AppText';
-import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { PremiumBlur } from '@/src/widgets/molecules/PremiumBlur';
 import { SignalGauge, signalMeta } from '@/src/widgets/molecules/SignalGauge';
 import React from 'react';
@@ -34,7 +33,6 @@ export function InsightCard({ gold, silver, loading, locked, onLockedPress, onOp
       <View style={styles.header}>
         <View style={styles.title}>
           <AppText variant="bodyStrong">Topluluk beklentisi</AppText>
-          <ProMark />
         </View>
       </View>
 

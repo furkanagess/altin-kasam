@@ -1,3 +1,5 @@
+import { MARKET_ALARM_ASSET } from '@/src/core/constants/alarmAssets';
+
 /** Hasfiyat (Harem) kalem adları ve alarm değerleri; uygulama ile sunucu uçları ortak kullanır. */
 
 /**
@@ -85,6 +87,8 @@ export function alarmValuesFromItems(items: readonly PricedItem[]): Record<strin
   const usdTry = find(['USD/TL']);
   if (usdTry) {
     const rate = (usdTry.bid + usdTry.ask) / 2;
+    // Dolar/TL alarmı orta kuru izler (uygulamadaki grafik ve alarm ekranıyla aynı).
+    values[MARKET_ALARM_ASSET.usdtry] = rate;
     for (const [assetId, title] of Object.entries(OUNCE_ALARM_METALS)) {
       const item = find([title]);
       if (item) values[assetId] = (item.bid * rate) / TROY_OUNCE_GRAMS;

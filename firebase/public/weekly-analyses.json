@@ -1,9 +1,149 @@
 [
   {
+    "id": "2026-w50",
+    "weekStart": "2026-12-07",
+    "title": "7–11 Aralık haftalık analiz",
+    "publishedAt": "2026-12-07T07:00:00.000Z",
+    "summary": "Altında yön yukarı ama yeni alım için 3.800 $ üzerinde kapanış beklenmeli; 3.690 artık stop seviyesi, gümüşte 45 kritik destek, yeni alım için 46,50 izleniyor.",
+    "author": "Altın Kasam Analiz",
+    "outlook": [
+      {
+        "metal": "gold",
+        "direction": "up",
+        "note": "3.690 geçildi ve stop seviyesi oldu; ancak 3.765–3.800 bölgesinde satış baskısı var, yeni alım için 3.800 üzerinde kapanış beklenmeli"
+      },
+      {
+        "metal": "silver",
+        "direction": "neutral",
+        "note": "Yukarı gitmekte zorlanıyor; 45 kritik destek, yeni alım için 46,50 üzerinde kapanış görülmeli"
+      }
+    ],
+    "levels": [
+      {
+        "label": "Ons altın",
+        "support": "3.690 $ (stop)",
+        "resistance": "3.800 $"
+      },
+      {
+        "label": "Ons altın ara direnç",
+        "value": "3.765 $"
+      },
+      {
+        "label": "Ons altın uzun vade hedef",
+        "value": "4.800 $ (%61,8 geri alım)"
+      },
+      {
+        "label": "Ons altın konuşulan dip",
+        "value": "3.200 $ (kesin değil)"
+      },
+      {
+        "label": "Ons gümüş",
+        "support": "45,00 $",
+        "resistance": "46,50 $"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Altın: yön yukarı, ama acele yok",
+        "comment": "3.690 geçilirse alınır demiştik; geçildi ve fiyat hâlâ bu seviyenin üzerinde. Böylece 3.690 artık stop seviyesi oldu ve yükselişin devamı bekleniyor. Ancak altın da gümüş de şu an satıcılı. Altın daha önce 3.765'i deneyip geri dönmüştü; bu kez üstüne çıktı ama yeniden düştü ve bu seviyeyi tekrar geçmekte zorlanıyor."
+      },
+      {
+        "title": "Yeni alım için 3.800 bekleniyor",
+        "comment": "12 saatlik grafikte 4.450 $'dan başlayan düşüş trendi sürüyor. Bu trendin kırılması için 3.800 $'ın geçilmesi ve üzerinde kapanış yapılması gerekiyor. 8 saatlik göstergeler aşırı alım bölgesinde; 12 saatlik grafik de çarşamba–perşembe gibi zirveye ulaşıp yeniden aşağı dönecek gibi görünüyor. Bu yüzden 3.800 geçilmeden yeni alım mantıklı görünmüyor. Fiyat 3.800'ün üzerinde kalırsa görüş değişir ve alım yapılabilir."
+      },
+      {
+        "title": "Aldıysanız tutun",
+        "comment": "Elinde altın olanlar için yön yukarı; tutmaya devam edin, 3.690 stop seviyeniz. Altını bozmanızı gerektiren bir ihtiyacınız (ev alımı gibi) yoksa satmayın, bekleyin. Ağustostaki yükseliş beklendiği gibi geldi ama çoğu kişi bunu değerlendirmedi; kâra geçmek isteyenin sabırlı olması gerekiyor."
+      },
+      {
+        "title": "Fed kararı",
+        "comment": "Önümüzde Fed faiz kararı var. Faiz artışı zaten bekleniyor; ocak ve mart için de artış fiyatlanıyor. Buna rağmen geçmişte, beklenen kararlardan sonra yapılan açıklamalar daha sert satışlara yol açtı. ABD piyasaları açıldıktan sonra tablo değişebilir; yeni alım için biraz beklemekte fayda var."
+      },
+      {
+        "title": "Dip geldi mi?",
+        "comment": "Haftalık göstergeler aşırı satım bölgesine indi; günlükte de iki kez dipten alım sinyali geldi ve küçük yükselişler görüldü. Yine de daha aşağısı olmaz denemez. 3.970 güçlü bir destekti ve kırıldı. Geçmiş krizlerde (2011–2013, 1980–1981) destekler birkaç kez test edildikten sonra aşağı kırılmıştı. Piyasada 3.200 $ (Nisan 2025 seviyesi) bekleyenler var; bunun olup olmayacağını kimse bilemez."
+      },
+      {
+        "title": "Uzun vade: 4.800 ve ötesi",
+        "comment": "Bu sert düşüşün %61,8'inin geri alınmasıyla altının 4.800 $'a çıkması bekleniyor, ancak bunun için bir zaman verilemez; birkaç ay değil, belki gelecek yılın ortası. 10.000 $ altın ve 200 $ gümüş beklentisine gelince: Doların rezerv para olma özelliğini kaybetmesi yakın gelecekte görünmüyor. Böyle bir yükseliş ancak ABD resesyona girer ve Fed para basmaya (tahvil alımına) başlarsa mümkün olur. Bunun ne zaman olacağı bilinemez; altın ve gümüş bu yüzden kenarda tutulacak bir korunma aracı olarak görülmeli."
+      },
+      {
+        "title": "Gümüş: 45 kritik destek",
+        "comment": "Gümüşte 45 seviyesini vermiştik; fiyat şu an yukarı gitmekte zorlanıyor. 12 saatlik grafikte eylül sonundan gelen düşüş trendinin kırılması için 46,50 $ üzerinde kapanışlar gerekiyor. Yeni alım için bu seviyenin geçildiği görülmeli. Elinde gümüş olanlar tutup beklesin; 45 artık kritik destek."
+      }
+    ]
+  },
+  {
+    "id": "2026-w48",
+    "weekStart": "2026-11-23",
+    "title": "23–28 Kasım haftalık analiz",
+    "publishedAt": "2026-11-23T07:00:00.000Z",
+    "summary": "Sert düşüşün ardından altında yukarı yönlü tepki normal; 3.620 ve 3.680 alım kademeleri, gümüşte ise 43,50 ve 44,50 izleniyor.",
+    "author": "Altın Kasam Analiz",
+    "outlook": [
+      {
+        "metal": "gold",
+        "direction": "up",
+        "note": "Sert düşüş sonrası yukarı tepkinin devamı için hâlâ yol var; 3.680 geçilince alım bölgesi netleşiyor"
+      },
+      {
+        "metal": "silver",
+        "direction": "neutral",
+        "note": "Alım seviyesi 45,55'ten 44,50'ye çekildi; iki kademe: 43,50 ve 44,50"
+      }
+    ],
+    "levels": [
+      {
+        "label": "Ons altın 1. kademe alım",
+        "value": "3.620 $"
+      },
+      {
+        "label": "Ons altın 2. kademe alım",
+        "value": "3.680 $ geçilince"
+      },
+      {
+        "label": "Ons altın güncel seviye",
+        "value": "3.617 $"
+      },
+      {
+        "label": "Ons gümüş 1. kademe alım",
+        "value": "43,50 $"
+      },
+      {
+        "label": "Ons gümüş 2. kademe alım",
+        "value": "44,50 $"
+      },
+      {
+        "label": "Ons gümüş eski alım seviyesi",
+        "value": "45,55 $ (44,50'ye çekildi)"
+      }
+    ],
+    "sections": [
+      {
+        "title": "Altın: alınır mı?",
+        "comment": "Altına ilgi çok yüksek ve \"buradan alınır mı?\" sorusu sık geliyor. Çok sert düşüşlerden sonra bir miktar yükseliş gelmesi normal. Klasik yaklaşımla altın alınacaksa 3.680'in geçilmesi beklenir. Ancak düşüş bu kadar sert olduğu için yukarı yönde gidecek biraz daha yol olduğu düşünülüyor; bu nedenle 3.680 almak için iyi bir seviye."
+      },
+      {
+        "title": "Altında iki kademeli alım planı",
+        "comment": "\"Bir yükseliş var, kaçırmayayım\" diyenler iki kademeli alabilir: birinci kademe 3.620'den, ikinci kademe 3.680 geçilince. Hiç almayanlar için şu an 3.617 seviyesindeyiz; 3.620 birinci, 3.680 ikinci ve son kademe olur."
+      },
+      {
+        "title": "Daha önce alım yapanlar",
+        "comment": "Daha önce \"yarısıyla alın, daha düşükten de alırsınız\" önerisine uyup alım yapanlar için 3.620 ikinci ve son kademe, yani daha düşükten alım yeri burasıdır."
+      },
+      {
+        "title": "Gümüş: alım seviyesi güncellendi",
+        "comment": "Gümüşte daha önceki 45,55 alım seviyesi 44,50'ye çekildi. İki kademeli alım için 43,50 birinci kademe, 44,50 ikinci kademe olarak izleniyor. Yatırım tavsiyesi değildir."
+      }
+    ]
+  },
+  {
     "id": "2026-w47",
     "weekStart": "2026-11-16",
+    "title": "16–21 Kasım haftalık analiz",
     "publishedAt": "2026-11-16T07:00:00.000Z",
     "summary": "Altın şu an satıcıların elinde; ancak dolar endeksi ile ABD tahvil faizi kısa süre içinde zirve yaparsa bu hafta bir toparlanma görebiliriz.",
+    "author": "Altın Kasam Analiz",
     "outlook": [
       {
         "metal": "gold",

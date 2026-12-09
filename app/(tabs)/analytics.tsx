@@ -5,42 +5,40 @@ import { useAdColumn, useBreakpoint } from '@/src/core/theme/web';
 import { WideColumns } from '@/src/widgets/molecules/WideColumns';
 import { isWeeklyAnalysisLocked } from '@/src/core/constants/premium';
 import { MARKET_INFO, type MarketInfoId } from '@/src/core/constants/marketInfo';
-import { RATIO_ALARM_ID } from '@/src/core/constants/alarmAssets';
-import { AlarmButton } from '@/src/widgets/molecules/AlarmButton';
 import { makeStyles, paddings, useTheme } from '@/src/core/theme';
 import type { EconomicEvent } from '@/src/domain/models';
 import { useEconomicCalendar } from '@/src/viewmodels/analysis/EconomicCalendarProvider';
 import { useWeeklyAnalyses } from '@/src/viewmodels/analysis/useWeeklyAnalyses';
-import { formatNumber } from '@/src/utils/format';
 import { useMarketViewModel } from '@/src/viewmodels/market/MarketProvider';
-import { useGoldSilverRatioChart } from '@/src/viewmodels/market/useGoldSilverRatioChart';
 import { useMarketTicker } from '@/src/viewmodels/market/useMarketTicker';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { AppText } from '@/src/widgets/atoms/AppText';
-import { GoldSilverRatioIcon } from '@/src/widgets/atoms/MetalIcon';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { TourTarget } from '@/src/widgets/atoms/TourTarget';
 import { InfoButton } from '@/src/widgets/molecules/InfoButton';
-import { ReportBadge } from '@/src/widgets/molecules/ReportBadge';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
-import { EconomicCalendarList } from '@/src/widgets/organisms/EconomicCalendarList';
-import { GoldSilverRatioCard } from '@/src/widgets/organisms/GoldSilverRatioCard';
+import { ScrollRow } from '@/src/widgets/molecules/ScrollRow';
 import { InfoSheet } from '@/src/widgets/organisms/InfoSheet';
 import { MarketTicker } from '@/src/widgets/organisms/MarketTicker';
-import { PriceChart } from '@/src/widgets/organisms/PriceChart';
 import { WeeklyAnalysisCard } from '@/src/widgets/organisms/WeeklyAnalysisCard';
+import { ReelsSection } from '@/src/widgets/organisms/ReelsSection';
+import { NextEconomicEventCard } from '@/src/widgets/molecules/NextEconomicEventCard';
+import { RecentEconomicEventCard } from '@/src/widgets/molecules/RecentEconomicEventCard';
+import { useReelSummaries } from '@/src/viewmodels/community/useReelSummaries';
 import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
-import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, View } from 'react-native';
 
 const openAnalysis = (id: string) => router.push({ pathname: '/analysis/[id]', params: { id } });
 
 /** Piyasa göstergeleri ve haftalık değerlendirmeler. */
 /** Analiz ekranında gösterilen son açıklanan olay sayısı; kalanı Takvim ekranında. */
 const RECENT_PREVIEW_COUNT = 2;
+/** Analiz ekranında gösterilen önceki reels özeti sayısı (bir ızgara satırı); kalanı Tüm özetler ekranında. */
+const REELS_PREVIEW_COUNT = 3;
 
 /** Sunucu çıktısındaki sayfa başlığı ve açıklaması (arama ve paylaşım önizlemesi). */
-export const generateMetadata: GenerateMetadataFunction = () => pageMetadata({ title: 'Altın analizi ve ekonomik takvim', description: 'Altın/gümüş rasyosu, haftalık altın analizi ve Fed, TCMB, enflasyon gibi altını etkileyen ekonomik takvim.', path: '/analytics' });
+export const generateMetadata: GenerateMetadataFunction = () => pageMetadata({ title: 'Altın analizi ve ekonomik takvim', description: 'Haftalık altın analizi, Altın Kasam reels özetleri ve Fed, TCMB, enflasyon gibi altını etkileyen ekonomik takvim.', path: '/analytics' });
 
 export default function AnalyticsScreen() {
   const styles = useStyles();
@@ -48,54 +46,23 @@ export default function AnalyticsScreen() {
   const { refresh, state } = useMarketViewModel();
   const ticker = useMarketTicker();
   const calendar = useEconomicCalendar();
-  const ratioChart = useGoldSilverRatioChart();
   const { isPremium, openPaywall } = useSubscription();
-  const reportBadge = useCallback((event: EconomicEvent) => (event.result ? <ReportBadge /> : null), []);
   const openReport = useCallback(
     (event: EconomicEvent) => router.push({ pathname: '/economic-event/[id]', params: { id: event.id } }),
     [],
   );
-  const onLockedTimeframe = useCallback(() => openPaywall('timeframe'), [openPaywall]);
   const { analyses, loading } = useWeeklyAnalyses();
+  const reels = useReelSummaries();
   const [info, setInfo] = useState<MarketInfoId | null>(null);
   const [latest, ...past] = analyses;
   const expanded = useBreakpoint() === 'expanded';
   // Geniş ekranda içerik sol menüye dayalı, sağda reklam alanı.
   const showAd = useAdColumn();
 
-  const ratioBlock = (
-    <>
-      <TourTarget id="analysis-ratio">
-      <PriceChart
-        points={ratioChart.points}
-        currency="USD"
-        livePrice={ratioChart.ratio}
-        formatValue={formatNumber}
-        timeframe={ratioChart.timeframe}
-        timeframes={ratioChart.timeframes}
-        onTimeframeChange={ratioChart.setTimeframe}
-        lockedTimeframes={ratioChart.lockedTimeframes}
-        onLockedTimeframe={onLockedTimeframe}
-        loading={ratioChart.loading}
-        height={180}
-        title="Altın/Gümüş rasyosu"
-        headerLeft={<GoldSilverRatioIcon />}
-        headerRight={
-          <AlarmButton
-            assetId={RATIO_ALARM_ID}
-            onPress={() => router.push({ pathname: '/alarm', params: { assetId: RATIO_ALARM_ID } })}
-            accessibilityLabel="Altın/Gümüş rasyosu için alarm"
-          />
-        }
-        bare
-        titleRight={<InfoButton label="Altın/Gümüş rasyosu nedir?" onPress={() => setInfo('goldSilverRatio')} />}
-      />
-      </TourTarget>
-    </>
-  );
+  const nextEvent = calendar.events[0];
   const calendarBlock = (
     <>
-      <TourTarget id="analysis-calendar" style={styles.tourBlock}>
+      <TourTarget id="analysis-calendar" style={styles.calendarBlock}>
       <SectionHeader
         title="Ekonomik takvim"
         right={<InfoButton label="Ekonomik takvim nedir?" onPress={() => setInfo('economicCalendar')} />}
@@ -104,27 +71,34 @@ export default function AnalyticsScreen() {
         <ActivityIndicator color={colors.brand.gold} />
       ) : calendar.events.length || calendar.recent.length ? (
         <>
+          {/* Sıradaki açıklama: kalan süre ve tek dokunuşla hatırlatma (Pro). */}
+          {nextEvent ? (
+            <NextEconomicEventCard
+              event={nextEvent}
+              reminded={calendar.reminders.has(nextEvent.id)}
+              locked={!isPremium}
+              onReminder={
+                calendar.remindersAvailable || !isPremium
+                  ? () => (isPremium ? void calendar.toggleReminder(nextEvent) : openPaywall('calendar'))
+                  : undefined
+              }
+            />
+          ) : null}
           {calendar.recent.length ? (
-            <>
-              <EconomicCalendarList
-                events={calendar.recent.slice(0, RECENT_PREVIEW_COUNT)}
-                reminders={calendar.reminders}
-                past
-                onOpen={openReport}
-                badgeFor={reportBadge}
-              />
-            </>
+            <View style={styles.recentBlock}>
+              {calendar.recent.slice(0, RECENT_PREVIEW_COUNT).map((event) => (
+                <RecentEconomicEventCard key={event.id} event={event} onOpen={openReport} locked={!isPremium} />
+              ))}
+            </View>
           ) : null}
           <Pressable
             onPress={() => router.push('/calendar')}
-            style={styles.calendarLink}
+            style={({ pressed }) => [styles.calendarLink, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Tüm ekonomik takvim"
           >
             <AppText variant="bodyStrong" tone="gold">
-              {calendar.recent.length > RECENT_PREVIEW_COUNT
-                ? `Tüm açıklananlar ve takvim (${calendar.recent.length - RECENT_PREVIEW_COUNT} açıklama daha) ›`
-                : `Tüm takvim ve olası etkiler (${calendar.events.length}) ›`}
+              {`Tüm takvim · ${calendar.events.length} yaklaşan açıklama ›`}
             </AppText>
           </Pressable>
         </>
@@ -150,13 +124,7 @@ export default function AnalyticsScreen() {
     <>
       {/* Yayımlanmış analiz yoksa bölüm hiç gösterilmez. */}
       <TourTarget id="analysis-weekly" style={styles.tourBlock}>
-      {loading || latest ? (
-        <SectionHeader
-          title="Haftalık analiz"
-          pro
-          right={<InfoButton label="Haftalık analiz nedir?" onPress={() => setInfo('weeklyAnalysis')} />}
-        />
-      ) : null}
+      {/* Bölüm başlığı yok: "HAFTALIK ANALİZ" görselin içinde yazıyor. */}
       {loading ? (
         <ActivityIndicator color={colors.brand.gold} />
       ) : latest ? (
@@ -167,20 +135,28 @@ export default function AnalyticsScreen() {
             onPress={() => (isWeeklyAnalysisLocked(0, isPremium) ? openPaywall('weekly') : openAnalysis(latest.id))}
           />
           {past.length ? (
-            <View style={styles.list}>
-              {past.map((a, i) => {
-                // `latest` 0. sırada; geçmiş listesi 1. sıradan başlar.
-                const locked = isWeeklyAnalysisLocked(i + 1, isPremium);
-                return (
-                  <WeeklyAnalysisCard
-                    key={a.id}
-                    analysis={a}
-                    dateOnly
-                    locked={locked}
-                    onPress={() => (locked ? openPaywall('weekly') : openAnalysis(a.id))}
-                  />
-                );
-              })}
+            <View style={styles.pastBlock}>
+              <ScrollRow
+                style={styles.bleed}
+                contentContainerStyle={styles.pastRow}
+                arrows={Platform.OS === 'web'}
+                role="list"
+                aria-label="Önceki haftalık analizler"
+              >
+                {past.map((a, i) => {
+                  // `latest` 0. sırada; geçmiş listesi 1. sıradan başlar.
+                  const locked = isWeeklyAnalysisLocked(i + 1, isPremium);
+                  return (
+                    <WeeklyAnalysisCard
+                      key={a.id}
+                      analysis={a}
+                      tile
+                      locked={locked}
+                      onPress={() => (locked ? openPaywall('weekly') : openAnalysis(a.id))}
+                    />
+                  );
+                })}
+              </ScrollRow>
             </View>
           ) : null}
         </>
@@ -188,6 +164,20 @@ export default function AnalyticsScreen() {
 
       </TourTarget>
     </>
+  );
+
+  // @altinkasam_ reels özetleri; Topluluk sekmesinden taşındı.
+  const reelsBlock = (
+    <TourTarget id="analysis-reels">
+      <ReelsSection
+        reels={reels.reels}
+        loading={reels.loading}
+        failed={reels.failed}
+        seenIds={reels.seenIds}
+        onRetry={() => void reels.refresh()}
+        previewCount={REELS_PREVIEW_COUNT}
+      />
+    </TourTarget>
   );
 
   return (
@@ -200,16 +190,17 @@ export default function AnalyticsScreen() {
         onRefresh={() => {
           void refresh();
           void calendar.refresh();
+          void reels.refresh();
         }}
         refreshing={state === 'loading'}
       >
-        {/* Masaüstünde takvim sağ sütunda sabit durur; telefonda sıra: rasyo, takvim, analiz. */}
+        {/* Masaüstünde takvim sağ sütunda sabit durur; telefonda sıra: haftalık analiz, takvim, reels. */}
         {expanded ? (
           <WideColumns
             main={
               <>
-                {ratioBlock}
                 {weeklyBlock}
+                {reelsBlock}
               </>
             }
             aside={calendarBlock}
@@ -219,9 +210,9 @@ export default function AnalyticsScreen() {
           />
         ) : (
           <>
-            {ratioBlock}
-            {calendarBlock}
             {weeklyBlock}
+            {calendarBlock}
+            {reelsBlock}
           </>
         )}
 
@@ -230,11 +221,7 @@ export default function AnalyticsScreen() {
         </AppText>
       </Screen>
       {info ? (
-        <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)}>
-          {info === 'goldSilverRatio' && ratioChart.ratio ? (
-            <GoldSilverRatioCard ratio={ratioChart.ratio} showTitle={false} />
-          ) : null}
-        </InfoSheet>
+        <InfoSheet visible {...MARKET_INFO[info]} onClose={() => setInfo(null)} />
       ) : null}
     </View>
   );
@@ -244,8 +231,15 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.surface.canvas },
   link: { fontWeight: '600' },
   tourBlock: { gap: 16 },
-  // Önceki haftalar: kart yerine ince çizgilerle ayrılmış düz liste.
-  list: { borderTopWidth: StyleSheet.hairlineWidth, borderTopColor: colors.border.subtle },
-  calendarLink: { alignSelf: 'center', paddingVertical: paddings.xs, marginTop: -paddings.xs },
+  // Takvim: başlık, kartlar ve bağlantı arasında sıkı boşluk.
+  calendarBlock: { gap: paddings.xs },
+  // Önceki haftalar: başlıksız, görselin hemen altında ekran kenarına kadar kayan yatay kutular.
+  pastBlock: { gap: paddings.xs },
+  bleed: { marginHorizontal: -paddings.screen },
+  pastRow: { gap: paddings.sm, paddingHorizontal: paddings.screen },
+  // Çerçevesiz, ortalanmış bağlantı.
+  calendarLink: { alignSelf: 'center', paddingVertical: 2 },
+  recentBlock: { gap: paddings.xs },
+  pressed: { opacity: 0.75 },
   disclaimer: { fontSize: 10, fontStyle: 'italic', textAlign: 'center' },
 }));

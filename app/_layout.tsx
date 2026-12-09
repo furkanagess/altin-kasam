@@ -6,20 +6,26 @@ import { ThemeProvider, useTheme } from '@/src/core/theme';
 import { AddHoldingFab } from '@/src/widgets/organisms/AddHoldingFab';
 import { TourOverlay } from '@/src/widgets/organisms/TourOverlay';
 import { TourProvider } from '@/src/viewmodels/tour/TourProvider';
+import { ProMomentWatcher } from '@/src/viewmodels/engagement/ProMomentWatcher';
 import { NetworkBanner } from '@/src/widgets/organisms/NetworkBanner';
 import { DialogHost } from '@/src/widgets/organisms/DialogHost';
 import { WebModalFrame } from '@/src/widgets/organisms/WebModalFrame';
 import { WebSidebar } from '@/src/widgets/organisms/WebSidebar';
 import { useBreakpoint } from '@/src/core/theme/web';
 import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
+import { fcmDatasource } from '@/src/data/datasources/fcmDatasource';
 import { crashDatasource } from '@/src/data/datasources/crashDatasource';
+import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
+import { trackUnhandledRejections } from '@/src/core/crash/trackUnhandledRejections';
 import { useValueMoments } from '@/src/viewmodels/engagement/useValueMoments';
 import { usePortfolioViewModel } from '@/src/viewmodels/portfolio/PortfolioProvider';
+import { dailyBriefRepository } from '@/src/data/repositories/dailyBriefRepository';
 import { weeklySummaryRepository } from '@/src/data/repositories/weeklySummaryRepository';
+import { weeklyAnalysisAlertRepository } from '@/src/data/repositories/weeklyAnalysisAlertRepository';
+import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import {
   DarkTheme,
-  ErrorBoundary as RouterErrorBoundary,
   type ErrorBoundaryProps,
   DefaultTheme,
   router,
@@ -35,21 +41,21 @@ import { Platform, StyleSheet, View } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 import 'react-native-reanimated';
 
-/** Ekran çizilirken oluşan hata çökme yerine hata ekranına düşer; Crashlytics'e ayrıca bildirilir. */
+/** Ekran çizilirken oluşan hata çökme yerine Türkçe hata ekranına düşer; Crashlytics'e ayrıca bildirilir. */
 export function ErrorBoundary(props: ErrorBoundaryProps) {
-  useEffect(() => crashDatasource.recordError(props.error, 'render'), [props.error]);
-  return <RouterErrorBoundary {...props} />;
+  return <AppErrorScreen {...props} scope="root" />;
 }
 
 export const unstable_settings = {
   anchor: '(tabs)',
 };
 
-SplashScreen.preventAutoHideAsync();
+SplashScreen.preventAutoHideAsync().catch(() => {});
+trackUnhandledRejections();
 
 export default function RootLayout() {
   useEffect(() => {
-    SplashScreen.hideAsync();
+    SplashScreen.hideAsync().catch(() => {});
   }, []);
 
   return (
@@ -68,6 +74,7 @@ const WEB_MODALS: Record<string, 'sm' | 'lg'> = {
   goal: 'sm',
   alarm: 'sm',
   'add-holding/index': 'lg',
+  'event-guide': 'sm',
 };
 
 const WEB_HEADER_TITLE =
@@ -119,6 +126,22 @@ function RootNavigator() {
   useEffect(() => {
     void weeklySummaryRepository.sync(hasHoldings);
   }, [hasHoldings]);
+  // Günlük altın açılış/kapanış bildirimi (sunucudan push): token açılışta kaydedilir/yenilenir.
+  useEffect(() => {
+    void dailyBriefRepository.sync();
+  }, []);
+  // iOS'ta Firebase'den (konsol kampanyası, test mesajı) bildirim alabilmek için FCM kaydı.
+  // Token geliştirmede yazdırılır: Firebase konsolu → Messaging → "Test mesajı gönder".
+  useEffect(() => {
+    void fcmDatasource.getToken().then((token) => {
+      if (__DEV__ && token) console.log('[fcm] token', token);
+    });
+  }, []);
+  // Yeni haftalık analiz bildirimi (Pro): Pro başlayınca kaydolur, bitince abonelik silinir.
+  const { isPremium } = useSubscription();
+  useEffect(() => {
+    void weeklyAnalysisAlertRepository.sync(isPremium);
+  }, [isPremium]);
 
   // Dinleyici bir kez kurulur: yeniden kurulursa son bildirim tekrar işlenip ekran yeniden açılır.
   const { reach } = useValueMoments();
@@ -136,7 +159,12 @@ function RootNavigator() {
           name: 'notification_opened',
           kind: params.get('src') ?? (params.get('moment') ? 'alarm' : route || '/'),
         });
-        router.push((route || '/') as Href);
+        try {
+          router.push((route || '/') as Href);
+        } catch (e) {
+          // Gezinti hazır değilse ya da yol artık yoksa bildirim yalnızca uygulamayı açar.
+          crashDatasource.recordError(e, 'notification_open');
+        }
         if (params.get('moment') === 'alarm_triggered') {
           void reachRef.current('alarm_triggered', 1200);
         }
@@ -179,8 +207,16 @@ function RootNavigator() {
               options={{ headerShown: false, gestureEnabled: false }}
             />
             <Stack.Screen
+              name="onboarding-demo"
+              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+            />
+            <Stack.Screen
               name="goal"
               options={modal('Yatırım hedefi', false)}
+            />
+            <Stack.Screen
+              name="zakat"
+              options={{ title: 'Zekât', presentation: 'card' }}
             />
             <Stack.Screen
               name="insight"
@@ -192,11 +228,16 @@ function RootNavigator() {
             />
             <Stack.Screen
               name="widget"
-              options={{ title: 'Ana ekran widget’ı', presentation: 'card' }}
+              options={{ title: 'Ana ekran widget’ları', presentation: 'card' }}
             />
             <Stack.Screen
               name="premium-benefits"
-              options={{ title: 'Pro avantajların', presentation: 'card' }}
+              // Paywall tam ekran modal: üstüne "card" itilirse altında kalır; oradan açılınca modal sunulur.
+              options={({ route }) =>
+                !wideWeb && (route.params as { from?: string } | undefined)?.from === 'paywall'
+                  ? modal('Tüm Pro özellikleri')
+                  : { title: 'Pro avantajların', presentation: 'card' }
+              }
             />
             <Stack.Screen
               name="manage-subscription"
@@ -237,6 +278,23 @@ function RootNavigator() {
               options={{ title: 'Ekonomik takvim', presentation: 'card' }}
             />
             <Stack.Screen
+              name="event-guide"
+              // Native alt sayfa, içeriği kadar açılır; web'de ortalanmış pencere.
+              options={
+                wideWeb
+                  ? modal('Veri rehberi')
+                  : {
+                      title: 'Veri rehberi',
+                      presentation: 'formSheet',
+                      headerShown: false,
+                      sheetAllowedDetents: 'fitToContents',
+                      sheetGrabberVisible: true,
+                      sheetCornerRadius: 24,
+                      contentStyle: { backgroundColor: colors.surface.canvas },
+                    }
+              }
+            />
+            <Stack.Screen
               name="holding/[id]"
               options={{ title: 'Varlık detayı', presentation: 'card' }}
             />
@@ -252,8 +310,14 @@ function RootNavigator() {
               name="sources"
               options={{ title: 'Haber kaynakları', presentation: 'card' }}
             />
+            <Stack.Screen name="reels" options={{ title: 'Tüm reels özetleri', presentation: 'card' }} />
+            <Stack.Screen
+              name="reel/[id]"
+              options={{ title: 'Altın Kasam’dan', presentation: 'card' }}
+            />
             <Stack.Screen name="data-sources" options={{ title: 'Veri kaynakları', presentation: 'card' }} />
             <Stack.Screen name="support" options={{ title: 'Destek', presentation: 'card' }} />
+            <Stack.Screen name="redeem" options={{ title: 'Hediye kodu', presentation: 'card' }} />
             <Stack.Screen
               name="share-vault"
               options={{ title: 'Kasamı paylaş', presentation: 'card' }}
@@ -268,6 +332,7 @@ function RootNavigator() {
       <AddHoldingFab />
       <NetworkBanner />
       <TourOverlay />
+      <ProMomentWatcher />
       <DialogHost />
       </TourProvider>
     </NavigationThemeProvider>

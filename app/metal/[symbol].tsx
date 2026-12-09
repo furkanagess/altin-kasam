@@ -23,7 +23,7 @@ import { EmptyState } from '@/src/widgets/molecules/EmptyState';
 import { PriceChart } from '@/src/widgets/organisms/PriceChart';
 import { PriceStatsTable } from '@/src/widgets/organisms/PriceStatsTable';
 import { router, Stack, useLocalSearchParams } from 'expo-router';
-import React, { useCallback } from 'react';
+import React, { useCallback, useEffect } from 'react';
 import { View } from 'react-native';
 
 /** Fiyatlar gram başınadır; altında 24 ayar. */
@@ -58,6 +58,10 @@ export default function MetalDetailScreen() {
   const { displayQuotes, displayOunceQuotes, timeframes, lockedTimeframes } = useMarketViewModel();
   // Periyot Piyasa ekranındaki grafiklerle ortaktır; aynı seri yeniden indirilmez.
   const { timeframe, setTimeframe, unit, setUnit, chartCurrency: currency, charts, chartLoading } = useMarketChart();
+  // Detay her açılışta haftalık görünümle başlar; aralık Piyasa grafiğiyle ortak olduğu için orası da haftalığa döner.
+  useEffect(() => {
+    setTimeframe('1W');
+  }, [setTimeframe]);
   const currencySwitcher = useChartCurrencySwitcher();
   const { openPaywall } = useSubscription();
   const onLockedTimeframe = useCallback(() => openPaywall('timeframe'), [openPaywall]);
@@ -93,6 +97,7 @@ export default function MetalDetailScreen() {
               points={charts[symbol]?.points ?? EMPTY_POINTS}
               currency={currency}
               livePrice={quote?.bid}
+              timestamp={quote?.changedAt}
               timeframe={timeframe}
               timeframes={timeframes}
               onTimeframeChange={setTimeframe}

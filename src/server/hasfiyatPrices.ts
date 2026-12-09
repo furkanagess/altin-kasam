@@ -136,7 +136,38 @@ export function cachedTitles(): readonly string[] {
 
 let inflight: Promise<PricesResult> | null = null;
 
+/**
+ * Canlı akışı tutan aracı sunucu (`relay/`) yapılandırıldıysa fiyatlar önce oradan okunur: aynı
+ * gövde, Hasfiyat REST kotasından düşmez. Aracı ulaşılamaz ya da fiyatı eskiyse Hasfiyat'a gidilir.
+ */
+const RELAY_SNAPSHOT_TIMEOUT_MS = 3_000;
+
+async function fetchFromRelay(): Promise<HasfiyatPricesResponse | null> {
+  const base = process.env.PRICE_RELAY_URL?.trim().replace(/\/+$/, '');
+  if (!base) return null;
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), RELAY_SNAPSHOT_TIMEOUT_MS);
+  try {
+    const res = await fetch(`${base}/snapshot`, { headers: { Accept: 'application/json' }, signal: controller.signal });
+    if (!res.ok) return null;
+    const body = (await res.json()) as HasfiyatPricesResponse;
+    return !body.stale && body.items?.length ? body : null;
+  } catch {
+    return null;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
 async function fetchUpstream(key: string, wantsRaw: boolean): Promise<PricesResult> {
+  if (!wantsRaw) {
+    const relayed = await fetchFromRelay();
+    if (relayed) {
+      cache = { at: Date.now(), body: relayed };
+      failure = null;
+      return { ok: true, body: relayed };
+    }
+  }
   const controller = new AbortController();
   const timeout = setTimeout(() => controller.abort(), TIMEOUT_MS);
   try {

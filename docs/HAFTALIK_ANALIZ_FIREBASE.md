@@ -11,6 +11,7 @@ Uygulama haftalık analizleri Firestore `weeklyAnalyses` koleksiyonundan okur (`
 ## Yeni hafta ekleme (Firebase Console → Firestore → `weeklyAnalyses` → Doküman ekle)
 
 Belge kimliği: `2026-w47` (yıl-hafta; sıralama `weekStart`'a göre yapılır).
+Uygulamada her zaman yalnızca en son 5 yayımlanmış hafta gösterilir; daha eskiler Firestore'da kalır ama listelenmez.
 
 | Alan | Tür | Örnek |
 |---|---|---|
@@ -22,7 +23,9 @@ Belge kimliği: `2026-w47` (yıl-hafta; sıralama `weekStart`'a göre yapılır)
 | `levels` | array of map | `{ label: "Ons altın", support: "3.950 $", resistance: "4.100 $" }` ya da tek değer için `{ label, value }` |
 | `sections` | array of map | `{ title: "Dolar ve faiz", comment: "…" }` |
 
-Örnek içerik: `firebase/public/weekly-analyses.json`.
+Örnek içerik: `firebase/public/weekly-analyses.json`. Bölüm alanları `title`/`comment`'tir (`heading`/`body` uygulamada görünmez). Denetim: `npm run weekly:check`. Konsola girmeden yayımlamak: `npm run weekly:publish -- 2026-w50` (Firebase CLI oturumuyla Firestore'a yazar).
+
+Video/metinden yeni hafta hazırlamak için Claude Code skill'i: `.claude/skills/haftalik-analiz/` (`/haftalik-analiz`).
 
 ## Kurulum (bir kez)
 

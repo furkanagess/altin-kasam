@@ -24,6 +24,8 @@ type Props = {
   reportCount: number;
   onPress: () => void;
   now: number;
+  /** Sıradaki olay üstte ayrı kartta gösteriliyorsa burada tekrarlanmaz. */
+  hideNext?: boolean;
 };
 
 function Check() {
@@ -39,7 +41,7 @@ function Check() {
  * Pro olmayan kullanıcıya yaklaşan takvimin yerine: sıradaki olay açıkça görünür, ayrıntılar ve
  * tüm liste Pro’dadır. Somut sayılar (olay ve rapor) neyin açılacağını gösterir.
  */
-export function CalendarPremiumTeaser({ upcoming, reportCount, onPress, now }: Props) {
+export function CalendarPremiumTeaser({ upcoming, reportCount, onPress, now, hideNext }: Props) {
   const styles = useStyles();
   const next = upcoming[0];
   const days = next ? Math.max(0, Math.ceil((Date.parse(next.at) - now) / 86_400_000)) : 0;
@@ -62,7 +64,7 @@ export function CalendarPremiumTeaser({ upcoming, reportCount, onPress, now }: P
         <ProMark />
       </View>
 
-      {next ? (
+      {next && !hideNext ? (
         <View style={styles.next}>
           <FlagIcon country={next.country} />
           <View style={styles.flex}>

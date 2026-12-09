@@ -20,6 +20,9 @@ const MARKET_TOP = { id: 'market', to: 'top' } as const;
 const toTarget = (id: string) => ({ id, to: 'target' }) as const;
 
 /** İlk açılış turu: kısa tutuldu; her adım tek bakışta okunur. */
+/** Uygulama turu kapalı: otomatik başlamaz, Ayarlar'da da sunulmaz. Açmak için `true` yap. */
+export const TOUR_ENABLED = false;
+
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'welcome',
@@ -42,8 +45,8 @@ export const TOUR_STEPS: readonly TourStep[] = [
     route: '/',
     scroll: MARKET_TOP,
     demo: 'charts',
-    title: 'Üç grafik, tek dokunuş',
-    body: 'Sekmelerle ya da yana kaydırarak geç. İşte gümüş, şimdi de Brent…',
+    title: 'Dört grafik, tek dokunuş',
+    body: 'Sekmelerle ya da yana kaydırarak geç. İşte gümüş, dolar, DXY, petrol ve altın/gümüş rasyosu…',
   },
   {
     id: 'chart',
@@ -71,12 +74,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     body: 'Aldığın altını bu düğmeyle kaydet. Basılı tutup istediğin kenara sürükleyebilirsin.',
   },
   {
-    id: 'analysis-ratio',
-    target: 'analysis-ratio',
+    id: 'analysis-weekly',
+    target: 'analysis-weekly',
     route: '/analytics',
     scroll: toTarget('analytics'),
-    title: 'Altın/gümüş rasyosu',
-    body: 'Gümüşün altına göre ucuz mu pahalı mı olduğunu gösterir. Zil ile alarm kurabilirsin.',
+    maxHeight: 300,
+    title: 'Haftalık analiz',
+    body: 'Her hafta yön beklentisi ve nedenleri. En güncel analiz Pro’da.',
   },
   {
     id: 'analysis-calendar',
@@ -88,13 +92,13 @@ export const TOUR_STEPS: readonly TourStep[] = [
     body: 'Faiz, enflasyon, istihdam… Açıklanan verinin altına etkisini raporda oku.',
   },
   {
-    id: 'analysis-weekly',
-    target: 'analysis-weekly',
+    id: 'analysis-reels',
+    target: 'analysis-reels',
     route: '/analytics',
     scroll: toTarget('analytics'),
-    maxHeight: 300,
-    title: 'Haftalık analiz',
-    body: 'Her hafta yön beklentisi ve nedenleri. En güncel analiz Pro’da.',
+    maxHeight: 360,
+    title: 'Altın Kasam’dan',
+    body: 'Instagram reels’lerimizin kısa özetleri burada. Yeni özetler altın çerçeveyle işaretlenir.',
   },
   {
     id: 'community-insight',

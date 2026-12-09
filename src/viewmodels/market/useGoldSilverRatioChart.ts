@@ -9,6 +9,8 @@ export type GoldSilverRatioChart = {
   points: CandlePoint[];
   /** Güncel rasyo (Hasfiyat "ALTIN/GÜMÜŞ"); serinin son noktası buna hizalanır. */
   ratio: number | undefined;
+  /** Rasyonun en son değiştiği an. */
+  updatedAt: number | undefined;
   loading: boolean;
   timeframe: Timeframe;
   setTimeframe: (timeframe: Timeframe) => void;
@@ -64,6 +66,7 @@ export function useGoldSilverRatioChart(initialTimeframe: Timeframe = '1D'): Gol
   return {
     points,
     ratio,
+    updatedAt: snapshot?.goldSilverRatioChangedAt,
     loading: history?.timeframe !== timeframe,
     timeframe,
     setTimeframe,

@@ -1,10 +1,7 @@
 import { useWindowSize } from '@/src/core/hooks/useWindowSize';
+import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { STORE_LINKS } from '@/src/core/constants/stores';
-import {
-  LEGAL_LINKS,
-  PAYWALL_REASON_TEXT,
-  type PaywallReason,
-} from '@/src/core/constants/premium';
+import { LEGAL_LINKS } from '@/src/core/constants/premium';
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import { feedbackDatasource } from '@/src/data/datasources/feedbackDatasource';
@@ -13,11 +10,11 @@ import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvi
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
-import { PaywallFeatureCarousel } from '@/src/widgets/organisms/PaywallFeatureCarousel';
+import { PaywallFeatureList } from '@/src/widgets/organisms/PaywallFeatureList';
 import { PaywallHero } from '@/src/widgets/organisms/PaywallHero';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
-import { ActivityIndicator, Linking, Platform, Pressable, ScrollView, Text, View } from 'react-native';
+import { ActivityIndicator, Platform, Pressable, ScrollView, Text, View } from 'react-native';
 import Animated, {
   Easing,
   FadeIn,
@@ -51,21 +48,22 @@ const DEMO_PACKAGES: SubscriptionPackage[] = [
   { id: 'demo-monthly', title: 'Aylık', priceString: '₺129,99', price: 129.99, period: 'monthly' },
 ];
 
+/** Mağazanın gerçekte faturaladığı dönem; başlık pakete, fiyat açıklamaları buna göre yazılır. */
+function billed(pkg: SubscriptionPackage): SubscriptionPeriod {
+  return pkg.billingPeriod ?? pkg.period;
+}
+
 function annualSavingsPercent(packages: SubscriptionPackage[]): number | null {
-  const monthly = packages.find((p) => p.period === 'monthly');
-  const annual = packages.find((p) => p.period === 'annual');
+  const monthly = packages.find((p) => billed(p) === 'monthly');
+  const annual = packages.find((p) => billed(p) === 'annual');
   if (!monthly || !annual || monthly.price <= 0) return null;
   const savings = Math.round((1 - annual.price / (monthly.price * 12)) * 100);
   return savings > 0 ? savings : null;
 }
 
-function isPaywallReason(value: string | undefined): value is PaywallReason {
-  return value !== undefined && value in PAYWALL_REASON_TEXT;
-}
-
 /** Yıllık paketin aylık karşılığı; mağaza fiyat metnindeki sayı aynı biçimle değiştirilir (para birimi korunur). */
 function perMonthLabel(pkg: SubscriptionPackage): string | null {
-  if (pkg.period !== 'annual' || pkg.price <= 0) return null;
+  if (billed(pkg) !== 'annual' || pkg.price <= 0) return null;
   const match = pkg.priceString.match(/\d[\d.,\s]*\d|\d/);
   if (!match) return null;
   const monthly = (pkg.price / 12).toLocaleString('tr-TR', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
@@ -76,6 +74,20 @@ function CheckIcon({ color, size = 14 }: { color: string; size?: number }) {
   return (
     <Svg width={size} height={size} viewBox="0 0 24 24" fill="none">
       <Path d="M5 12.5l4.5 4.5L19 7.5" stroke={color} strokeWidth={3} strokeLinecap="round" strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+function GiftIcon({ color }: { color: string }) {
+  return (
+    <Svg width={17} height={17} viewBox="0 0 24 24" fill="none">
+      <Path d="M3.5 8.5h17v4h-17zM5 12.5h14V20a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1zM12 8.5V21" stroke={color} strokeWidth={2} strokeLinejoin="round" />
+      <Path
+        d="M12 8.5S10.8 4 8.2 4a2.2 2.2 0 0 0 0 4.5H12zm0 0s1.2-4.5 3.8-4.5a2.2 2.2 0 0 1 0 4.5H12z"
+        stroke={color}
+        strokeWidth={2}
+        strokeLinejoin="round"
+      />
     </Svg>
   );
 }
@@ -130,7 +142,7 @@ function PlanCard({
           {pkg.priceString}
         </AppText>
         <AppText variant="caption" tone="secondary" numberOfLines={1}>
-          {perMonth ?? (pkg.period === 'lifetime' ? 'tek seferlik ödeme' : pkg.period === 'monthly' ? 'her ay yenilenir' : ' ')}
+          {perMonth ?? (billed(pkg) === 'lifetime' ? 'tek seferlik ödeme' : billed(pkg) === 'monthly' ? 'her ay yenilenir' : ' ')}
         </AppText>
         {pkg.trial ? (
           <AppText variant="caption" tone="up" numberOfLines={1} style={styles.trial}>
@@ -187,8 +199,6 @@ export default function PaywallScreen() {
   const { width, height } = useWindowSize();
   const { demo, reason } = useLocalSearchParams<{ demo?: string; reason?: string }>();
   const isDemo = demo === '1';
-  // Paywall hangi sebeple açıldıysa ilk satır onu söyler (ör. alarm sınırı, alarm çaldı).
-  const reasonText = isPaywallReason(reason) ? PAYWALL_REASON_TEXT[reason] : null;
   const {
     isPremium,
     configured,
@@ -233,7 +243,8 @@ export default function PaywallScreen() {
   const canBuy = configured || isDemo;
 
   const contentWidth = Math.min(width, 520) - paddings.screen * 2;
-  const heroHeight = Math.round(Math.max(120, Math.min(height * 0.19, 180)));
+  // Öne çıkan özellikler ve "+ X özellik daha" bağlantısı standart telefonda kaydırmadan görünsün diye görsel kısa tutulur.
+  const heroHeight = Math.round(Math.max(110, Math.min(height * 0.15, 170)));
 
   const demoNotice = (action: string) => {
     feedbackDatasource.success();
@@ -297,6 +308,17 @@ export default function PaywallScreen() {
             <Animated.View entering={FadeIn.duration(400)} style={styles.demoChip}>
               <Text style={styles.demoChipText}>ÖNİZLEME</Text>
             </Animated.View>
+          ) : configured ? (
+            // Ödeme ekranının yerine açılır: kod kullanılınca geri dönüş önceki ekrana olur.
+            <Pressable
+              onPress={busy ? undefined : () => router.replace('/redeem')}
+              hitSlop={12}
+              style={({ pressed }) => [styles.close, styles.gift, pressed && styles.pressed]}
+              accessibilityRole="button"
+              accessibilityLabel="Hediye kodu kullan"
+            >
+              <GiftIcon color={colors.brand.goldDeep} />
+            </Pressable>
           ) : null}
         </View>
         <AppText variant="h1" style={styles.topTitle} numberOfLines={1} adjustsFontSizeToFit minimumFontScale={0.8}>
@@ -324,16 +346,13 @@ export default function PaywallScreen() {
           <PaywallHero width={contentWidth} height={heroHeight} />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(120).duration(450)}>
-          {reasonText ? (
-            <AppText tone="secondary" style={[styles.center, styles.reason]}>
-              {reasonText}
-            </AppText>
-          ) : null}
-        </Animated.View>
-
-        <Animated.View entering={FadeInDown.delay(220).duration(450)} style={styles.carouselBleed}>
-          <PaywallFeatureCarousel width={contentWidth + paddings.screen * 2} />
+        <Animated.View entering={FadeInDown.delay(220).duration(450)} style={styles.features}>
+          <PaywallFeatureList
+            onShowAll={() => {
+              if (busy) return;
+              router.push({ pathname: '/premium-benefits', params: { from: 'paywall' } });
+            }}
+          />
         </Animated.View>
 
       </ScrollView>
@@ -349,7 +368,7 @@ export default function PaywallScreen() {
                   key={pkg.id}
                   pkg={pkg}
                   active={pkg.id === selected?.id}
-                  badge={pkg.period === 'annual' ? (savings ? `%${savings} TASARRUF` : 'EN AVANTAJLI') : undefined}
+                  badge={billed(pkg) === 'annual' ? (savings ? `%${savings} TASARRUF` : 'EN AVANTAJLI') : undefined}
                   onPress={() => {
                     if (pkg.id !== selected?.id) feedbackDatasource.select();
                     setSelectedId(pkg.id);
@@ -375,13 +394,13 @@ export default function PaywallScreen() {
                   label="App Store"
                   variant="secondary"
                   style={styles.storeButton}
-                  onPress={() => void Linking.openURL(STORE_LINKS.ios)}
+                  onPress={() => void openUrlSafely(STORE_LINKS.ios)}
                 />
                 <AppButton
                   label="Google Play"
                   variant="secondary"
                   style={styles.storeButton}
-                  onPress={() => void Linking.openURL(STORE_LINKS.android)}
+                  onPress={() => void openUrlSafely(STORE_LINKS.android)}
                 />
               </View>
             ) : null}
@@ -433,7 +452,7 @@ export default function PaywallScreen() {
             variant="caption"
             tone="gold"
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(LEGAL_LINKS.terms)}
+            onPress={() => void openUrlSafely(LEGAL_LINKS.terms)}
           >
             Kullanım Koşulları (EULA)
           </AppText>
@@ -442,7 +461,7 @@ export default function PaywallScreen() {
             variant="caption"
             tone="gold"
             accessibilityRole="link"
-            onPress={() => void Linking.openURL(LEGAL_LINKS.privacy)}
+            onPress={() => void openUrlSafely(LEGAL_LINKS.privacy)}
           >
             Gizlilik Politikası
           </AppText>
@@ -457,7 +476,6 @@ export default function PaywallScreen() {
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.surface.canvas },
-  reason: { marginTop: paddings.xs },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -478,6 +496,7 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     backgroundColor: colors.surface.muted,
   },
+  gift: { backgroundColor: colors.surface.goldTint },
   pressed: { opacity: 0.6 },
   demoChip: {
     paddingHorizontal: 10,
@@ -497,7 +516,7 @@ const useStyles = makeStyles((colors) => ({
   },
   center: { textAlign: 'center' },
   proWord: { color: colors.brand.gold },
-  carouselBleed: { marginHorizontal: -paddings.screen },
+  features: {},
 
 
   loader: { paddingVertical: paddings.md },
