@@ -37,8 +37,21 @@ const SYNCED_AT_REFRESH_MS = DAY_MS;
 /** Bir kontrolde tek sorgudan alınan en fazla tetiklenen alarm; fazlası bir sonraki dakikaya kalır. */
 const MAX_HITS_PER_QUERY = 400;
 const EXPO_PUSH_URL = 'https://exp.host/--/api/v2/push/send';
-// Uygulamadaki `ANDROID_CHANNEL_ID` ile aynı olmalı; kanal sesi (coin_chlinc) uygulamada tanımlanır.
-const CHANNEL_ID = 'price-alarms-chlinc';
+/** Cihazın desteklediği bildirim sesi; göndermeyen eski sürümlerde yoktur. */
+type SoundId = 'yukselis';
+const parseSound = (v: unknown): SoundId | undefined => (v === 'yukselis' ? v : undefined);
+
+/**
+ * Ses (iOS) ve kanal (Android; sesi kanal belirler). Kimlikler uygulamadaki `notificationsDatasource` ile
+ * aynı olmalı. Eski sürümde yeni ses dosyası ve kanal yoktur (Android olmayan kanala gelen bildirimi
+ * göstermez), bu yüzden onlara eski değerler gönderilir.
+ */
+function pushStyle(kind: 'alarm' | 'brief', sound: SoundId | undefined): { sound: string; channelId: string } {
+  if (sound) return { sound: `${sound}.wav`, channelId: kind === 'alarm' ? 'price-alarms-yukselis' : 'reminders-yukselis' };
+  return kind === 'alarm'
+    ? { sound: 'coin_chlinc.wav', channelId: 'price-alarms-chlinc' }
+    : { sound: 'default', channelId: 'price-alarms' };
+}
 
 type Direction = 'above' | 'below';
 type Unit = 'try' | 'usd' | 'ratio';
@@ -47,6 +60,7 @@ type AlarmDoc = {
   installId: string;
   alarmId: string;
   pushToken: string;
+  sound?: SoundId;
   assetId: string;
   direction: Direction;
   target: number;
@@ -125,9 +139,10 @@ function parseAlarm(raw: unknown): IncomingAlarm | null {
 }
 
 /** Alarmın sunucudaki kaydı cihazdan gelenle aynı mı (aynıysa yeniden yazılmaz). */
-function sameAlarm(current: AlarmDoc, next: IncomingAlarm, pushToken: string): boolean {
+function sameAlarm(current: AlarmDoc, next: IncomingAlarm, pushToken: string, sound: SoundId | undefined): boolean {
   return (
     current.pushToken === pushToken &&
+    current.sound === sound &&
     current.assetId === next.assetId &&
     current.direction === next.direction &&
     current.target === next.target &&
@@ -139,7 +154,7 @@ function sameAlarm(current: AlarmDoc, next: IncomingAlarm, pushToken: string): b
 }
 
 /**
- * Cihaz alarm listesini sunucuyla eşitler. Gövde: `{ installId, pushToken, alarms: [...] }` (yalnızca
+ * Cihaz alarm listesini sunucuyla eşitler. Gövde: `{ installId, pushToken, sound?, alarms: [...] }` (yalnızca
  * bekleyen alarmlar). Listede olmayan alarmlar silinir. Yanıt, uygulama kapalıyken sunucunun tetiklediği
  * alarmları döner; cihaz bunları yeniden bildirmeden tetiklenmiş sayar.
  *
@@ -158,6 +173,7 @@ export const syncAlarms = onRequest({ cors: false, maxInstances: 5 }, async (req
   const body = (req.body ?? {}) as Record<string, unknown>;
   const installId = body.installId;
   const pushToken = body.pushToken;
+  const sound = parseSound(body.sound);
   if (!isText(installId, 64) || !/^[\w-]{16,}$/.test(installId) || !Array.isArray(body.alarms)) {
     res.status(400).json({ error: 'invalid' });
     return;
@@ -208,7 +224,7 @@ export const syncAlarms = onRequest({ cors: false, maxInstances: 5 }, async (req
     const ref = db.collection('alarms').doc(docId(installId, a.id));
     const current = byId.get(ref.id);
     if (current?.triggeredAt) continue; // sunucuda tetiklenmiş; yanıtla bildirilir
-    if (current && sameAlarm(current, a, pushToken)) {
+    if (current && sameAlarm(current, a, pushToken, sound)) {
       const synced = current.syncedAt ? Date.parse(current.syncedAt) : 0;
       if (now - synced > SYNCED_AT_REFRESH_MS) {
         batch.update(ref, { syncedAt: nowIso });
@@ -220,6 +236,7 @@ export const syncAlarms = onRequest({ cors: false, maxInstances: 5 }, async (req
       installId,
       alarmId: a.id,
       pushToken,
+      ...(sound ? { sound } : {}),
       assetId: a.assetId,
       direction: a.direction,
       target: a.target,
@@ -311,39 +328,88 @@ async function fetchValues(): Promise<Record<string, number> | null> {
   return json.stale ? null : (json.values ?? null);
 }
 
-async function sendPush(store: Firestore, hits: { alarm: AlarmDoc; price: number }[]) {
+type Hit = { ref: DocumentReference; alarm: AlarmDoc; price: number };
+
+type PushTicket = { status: string; id?: string; message?: string; details?: { error?: string } };
+
+const PUSH_ATTEMPTS = 3;
+
+/**
+ * Tek paketi Expo'ya gönderir; ağ hatası, 429 ve 5xx'te kısa arayla yeniden dener.
+ * `retry`: hata geçicidir, alarmlar sonraki dakikada yeniden denenebilir.
+ */
+async function postPush(messages: object[]): Promise<{ tickets: PushTicket[] } | { retry: boolean }> {
+  for (let attempt = 1; ; attempt += 1) {
+    let reason: string;
+    try {
+      const res = await fetch(EXPO_PUSH_URL, {
+        method: 'POST',
+        headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+        body: JSON.stringify(messages),
+        signal: AbortSignal.timeout(8_000),
+      });
+      if (res.ok) return { tickets: ((await res.json()) as { data?: PushTicket[] }).data ?? [] };
+      reason = `HTTP ${res.status}: ${(await res.text()).slice(0, 300)}`;
+      if (res.status !== 429 && res.status < 500) {
+        logger.error('alarm push: Expo isteği reddetti', { reason });
+        return { retry: false };
+      }
+    } catch (error) {
+      reason = String(error);
+    }
+    if (attempt >= PUSH_ATTEMPTS) {
+      logger.error('alarm push: gönderilemedi', { reason, attempt });
+      return { retry: true };
+    }
+    logger.warn('alarm push: yeniden denenecek', { reason, attempt });
+    await new Promise((r) => setTimeout(r, attempt * 1_500));
+  }
+}
+
+/** Tetiklenen alarmları bildirir; geçici hata yüzünden gönderilemeyenleri döner. */
+async function sendPush(store: Firestore, hits: Hit[]): Promise<Hit[]> {
   const messages = hits.map(({ alarm, price }) => ({
     to: alarm.pushToken,
-    // iOS: pakete eklenen özel ses dosyası. Android'de ses kanaldan gelir.
-    sound: 'coin_chlinc.wav',
-    channelId: CHANNEL_ID,
+    // Android'de varsayılan öncelik "normal"dir ve uyuyan cihazda bildirim gecikir.
+    priority: 'high',
+    ...pushStyle('alarm', alarm.sound),
     title: `${alarm.label} Alarmı Tetiklendi`,
     body: `Güncel ${NOUN_TITLE[alarm.noun] ?? 'Fiyat'} ${formatValue(price)}${alarm.note ? ` · ${alarm.note}` : ''}`,
     // Uygulama `moment` ile alarmın çaldığını anlar ve uygunsa Pro tanıtımını gösterir.
     data: { path: '/?moment=alarm_triggered' },
   }));
+  const unsent: Hit[] = [];
   for (let i = 0; i < messages.length; i += 100) {
     const chunk = messages.slice(i, i + 100);
-    const res = await fetch(EXPO_PUSH_URL, {
-      method: 'POST',
-      headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
-      body: JSON.stringify(chunk),
-    });
-    if (!res.ok) continue;
-    const { data } = (await res.json()) as { data?: { status: string; details?: { error?: string } }[] };
-    // Geçersiz token'a bağlı alarmlar silinir; cihaz uygulamayı açınca yeniden eşitler.
+    const result = await postPush(chunk);
+    if (!('tickets' in result)) {
+      if (!result.retry) continue;
+      // Expo'ya ulaşılamıyor: kalan paketler de beklesin, fonksiyon süresi dolmasın.
+      unsent.push(...hits.slice(i));
+      break;
+    }
     const dead = new Set<string>();
-    data?.forEach((ticket, idx) => {
-      if (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered') dead.add(chunk[idx].to);
+    const ids: string[] = [];
+    result.tickets.forEach((ticket, idx) => {
+      if (ticket.status === 'ok') {
+        if (ticket.id) ids.push(ticket.id);
+        return;
+      }
+      const error = ticket.details?.error;
+      logger.error('alarm push: Expo hatası', { error, reason: ticket.message });
+      if (error === 'DeviceNotRegistered') dead.add(chunk[idx].to);
+      else if (error === 'MessageRateExceeded') unsent.push(hits[i + idx]);
     });
+    // Kimliklerle 24 saat içinde teslim sonucu sorgulanabilir (docs/FIREBASE_ALARM_KURULUM.md).
+    if (ids.length) logger.info('alarm push: Expo kabul etti', { accepted: ids.length, total: chunk.length, ids });
+    // Geçersiz token'a bağlı alarmlar silinir; cihaz uygulamayı açınca yeniden eşitler.
     if (dead.size) {
       const snap = await store.collection('alarms').where('pushToken', 'in', [...dead].slice(0, 30)).get();
       await Promise.all(snap.docs.map((d) => d.ref.delete()));
     }
   }
+  return unsent;
 }
-
-type Hit = { ref: DocumentReference; alarm: AlarmDoc; price: number };
 
 /**
  * Tek varlık için tetiklenen alarmlar ve kalan en yakın hedefin uzaklığı (%). Okuma sayısı bekleyen
@@ -409,7 +475,7 @@ export const checkAlarms = onSchedule(
     logger.info('fiyat çekildi', { hits: hits.length, nearestPercent: nearestGap });
     if (!hits.length) return;
 
-    // Önce kalıcı olarak işaretlenir: gönderim sırasında hata olsa da alarm tekrar tetiklenmez.
+    // Önce kalıcı olarak işaretlenir: fonksiyon gönderim sırasında kesilse de alarm tekrar tetiklenmez.
     for (let i = 0; i < hits.length; i += 450) {
       const batch = db.batch();
       for (const { ref } of hits.slice(i, i + 450)) {
@@ -417,7 +483,14 @@ export const checkAlarms = onSchedule(
       }
       await batch.commit();
     }
-    await sendPush(db, hits);
+    const unsent = await sendPush(db, hits);
+    if (!unsent.length) return;
+    // Gönderilemeyenler yeniden beklemeye alınır ve sonraki dakikada denenir. Bu arada cihazın sildiği
+    // belge güncellenemez; o alarm zaten kullanıcıya bildirilmiş ya da kaldırılmıştır.
+    await Promise.allSettled(
+      unsent.map(({ ref }) => ref.update({ triggeredAt: null, triggeredAtServer: FieldValue.delete() })),
+    );
+    await stateRef.set({ nearestGap: 0 }, { merge: true });
   },
 );
 
@@ -438,15 +511,13 @@ const SUBSCRIBE_LIMIT_PER_INSTALL = 10;
 const SUBSCRIBE_LIMIT_PER_IP = 60;
 const NEW_SUBSCRIBERS_PER_HOUR = 2000;
 const STALE_SUBSCRIBER_DAYS = 60;
-/** Ekonomik takvim hatırlatmalarıyla aynı Android kanalı (varsayılan ses). */
-const BRIEF_CHANNEL_ID = 'price-alarms';
 /** Bildirimde kullanılan fiyat: gram altın (has, alış). */
 const BRIEF_ASSET = 'gram-24';
 
-type SubscriberDoc = { pushToken: string; enabled: boolean; updatedAt: string };
+type SubscriberDoc = { pushToken: string; sound?: SoundId; enabled: boolean; updatedAt: string };
 
 /**
- * Gövde: `{ installId, pushToken, enabled, topic? }`. `enabled: false` aboneliği siler. `topic`:
+ * Gövde: `{ installId, pushToken, enabled, topic?, sound? }`. `enabled: false` aboneliği siler. `topic`:
  * `daily` (günlük altın bildirimi, varsayılan) ya da `weekly` (yeni haftalık analiz, Pro).
  */
 export const pushSubscribe = onRequest({ cors: false, maxInstances: 5 }, async (req, res) => {
@@ -489,7 +560,13 @@ export const pushSubscribe = onRequest({ cors: false, maxInstances: 5 }, async (
     res.status(429).json({ error: 'rate' });
     return;
   }
-  const doc: SubscriberDoc = { pushToken: pushToken as string, enabled: true, updatedAt: new Date().toISOString() };
+  const sound = parseSound(body.sound);
+  const doc: SubscriberDoc = {
+    pushToken: pushToken as string,
+    ...(sound ? { sound } : {}),
+    enabled: true,
+    updatedAt: new Date().toISOString(),
+  };
   await ref.set(doc);
   res.json({ ok: true });
 });
@@ -514,12 +591,15 @@ async function broadcast(title: string, body: string, path: string, collection =
     const snap = await query.get();
     if (snap.empty) break;
     last = snap.docs[snap.docs.length - 1].id;
-    const byToken = new Map<string, DocumentReference>();
-    for (const d of snap.docs) byToken.set((d.data() as SubscriberDoc).pushToken, d.ref);
+    const byToken = new Map<string, { ref: DocumentReference; sound?: SoundId }>();
+    for (const d of snap.docs) {
+      const { pushToken, sound } = d.data() as SubscriberDoc;
+      byToken.set(pushToken, { ref: d.ref, sound });
+    }
     const tokens = [...byToken.keys()];
     for (let i = 0; i < tokens.length; i += 100) {
       const chunk = tokens.slice(i, i + 100);
-      const messages = chunk.map((to) => ({ to, title, body, sound: 'default', channelId: BRIEF_CHANNEL_ID, data: { path } }));
+      const messages = chunk.map((to) => ({ to, title, body, ...pushStyle('brief', byToken.get(to)?.sound), data: { path } }));
       try {
         const res = await fetch(EXPO_PUSH_URL, {
           method: 'POST',
@@ -534,7 +614,7 @@ async function broadcast(title: string, body: string, path: string, collection =
         const dead = (data ?? [])
           .map((ticket, idx) => (ticket.status === 'error' && ticket.details?.error === 'DeviceNotRegistered' ? chunk[idx] : null))
           .filter((t): t is string => t !== null);
-        await Promise.all(dead.map((t) => byToken.get(t)?.delete()));
+        await Promise.all(dead.map((t) => byToken.get(t)?.ref.delete()));
         sent += chunk.length - dead.length;
       } catch (error) {
         logger.warn('broadcast: gönderilemedi', { error: String(error) });
@@ -665,8 +745,10 @@ export const cleanupAlarms = onSchedule({ schedule: 'every 24 hours', maxInstanc
 
 /**
  * Haftalık analizler: Firestore `weeklyAnalyses/{id}` belgelerini (Firebase Console'dan elle girilir)
- * `published == true` olanlarla herkese açık JSON olarak döner. Şema: docs/HAFTALIK_ANALIZ_FIREBASE.md.
+ * `published == true` olanlardan en yeni `WEEKLY_ANALYSIS_LIMIT` haftayı herkese açık JSON olarak döner.
+ * Şema: docs/HAFTALIK_ANALIZ_FIREBASE.md.
  */
+const WEEKLY_ANALYSIS_LIMIT = 5;
 export const weeklyAnalyses = onRequest({ cors: true, maxInstances: 5 }, async (req, res) => {
   if (req.method !== 'GET') {
     res.status(405).json({ error: 'method' });
@@ -679,7 +761,7 @@ export const weeklyAnalyses = onRequest({ cors: true, maxInstances: 5 }, async (
       return { id: d.id, ...data };
     })
     .sort((a, b) => String((b as { weekStart?: string }).weekStart).localeCompare(String((a as { weekStart?: string }).weekStart)))
-    .slice(0, 60);
+    .slice(0, WEEKLY_ANALYSIS_LIMIT);
   res.set('Cache-Control', 'public, max-age=300, s-maxage=300');
   res.json(items);
 });
@@ -1083,5 +1165,86 @@ export const redeemCode = onRequest(
         .catch((e: unknown) => logger.error('redeemCode: geri alma', { code, error: String(e) }));
       res.status(502).json({ ok: false, error: 'server' });
     }
+  },
+);
+
+// --- Elle duyuru (ör. Fed faiz kararı) ------------------------------------------------------
+
+/** `announce` ucunun beklediği gizli anahtar (`x-announce-secret`). */
+const ANNOUNCE_SECRET = defineSecret('ANNOUNCE_SECRET');
+
+/**
+ * Bildirim alabilen tüm cihazlara tek seferlik duyuru: günlük bildirim aboneleri + alarm kuran cihazlar
+ * (aynı token bir kez). Gövde: `{ id, title, body, path?, dryRun? }`. `dryRun` yalnızca alıcı sayısını
+ * döndürür. Aynı `id` ikinci kez gönderilmez (`announcements/{id}`).
+ */
+export const announce = onRequest(
+  { cors: false, maxInstances: 1, timeoutSeconds: 540, secrets: [ANNOUNCE_SECRET] },
+  async (req, res) => {
+    if (req.method !== 'POST') {
+      res.status(405).json({ error: 'method' });
+      return;
+    }
+    if (req.get('x-announce-secret') !== ANNOUNCE_SECRET.value()) {
+      res.status(401).json({ error: 'auth' });
+      return;
+    }
+    const b = (req.body ?? {}) as Record<string, unknown>;
+    const path = b.path === undefined ? '/' : b.path;
+    if (!isText(b.id, 64) || !/^[\w-]+$/.test(b.id) || !isText(b.title, 80) || !isText(b.body, 300) || !isText(path, 100)) {
+      res.status(400).json({ error: 'invalid' });
+      return;
+    }
+    const sounds = new Map<string, SoundId | undefined>();
+    const subs = await db.collection(SUBSCRIBERS).where('enabled', '==', true).get();
+    for (const d of subs.docs) {
+      const { pushToken, sound } = d.data() as SubscriberDoc;
+      if (pushToken) sounds.set(pushToken, sound);
+    }
+    const alarms = await db.collection('alarms').select('pushToken', 'sound').get();
+    for (const d of alarms.docs) {
+      const { pushToken, sound } = d.data() as Pick<AlarmDoc, 'pushToken' | 'sound'>;
+      if (pushToken && !sounds.has(pushToken)) sounds.set(pushToken, sound);
+    }
+    const tokens = [...sounds.keys()];
+    if (b.dryRun === true) {
+      res.json({ ok: true, dryRun: true, recipients: tokens.length, subscribers: subs.size, alarmDocs: alarms.size });
+      return;
+    }
+    const ref = db.collection('announcements').doc(b.id);
+    try {
+      await ref.create({ title: b.title, body: b.body, path, recipients: tokens.length, startedAt: new Date().toISOString() });
+    } catch {
+      res.status(409).json({ error: 'already_sent' });
+      return;
+    }
+    let sent = 0;
+    let failed = 0;
+    for (let i = 0; i < tokens.length; i += 100) {
+      const chunk = tokens.slice(i, i + 100);
+      const messages = chunk.map((to) => ({ to, title: b.title, body: b.body, ...pushStyle('brief', sounds.get(to)), data: { path } }));
+      try {
+        const r = await fetch(EXPO_PUSH_URL, {
+          method: 'POST',
+          headers: { Accept: 'application/json', 'Content-Type': 'application/json' },
+          body: JSON.stringify(messages),
+        });
+        if (!r.ok) {
+          failed += chunk.length;
+          logger.warn('announce: Expo push hatası', { status: r.status });
+          continue;
+        }
+        const { data } = (await r.json()) as { data?: { status: string }[] };
+        const ok = (data ?? []).filter((t) => t.status === 'ok').length;
+        sent += ok;
+        failed += chunk.length - ok;
+      } catch (error) {
+        failed += chunk.length;
+        logger.warn('announce: gönderilemedi', { error: String(error) });
+      }
+    }
+    await ref.set({ sent, failed, finishedAt: new Date().toISOString() }, { merge: true });
+    logger.info('announce', { id: b.id, recipients: tokens.length, sent, failed });
+    res.json({ ok: true, recipients: tokens.length, sent, failed });
   },
 );

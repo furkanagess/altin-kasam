@@ -14,6 +14,7 @@
 | `alarm/AlarmProvider.tsx` | `useAlarms` | Alarmlar, tetikleme kontrolü, sunucu senkronu |
 | `alarm/useAlarmPrices.ts` | `useAlarmPrices` | Alarm varlıklarının güncel değerleri |
 | `goal/GoalProvider.tsx` | `useGoal` | Hedef + `onboardingDone` |
+| `zakat/ZakatProvider.tsx` | `useZakat` | Zekât ayarları + özet; hatırlatmayı her açılışta yeniden kurar |
 | `goal/useGoalProgress.ts` | `useGoalProgress`, `useGramAskPrice` | Hedef ilerlemesi |
 | `insight/useMarketInsights.ts` | `useMarketInsights` | Duygu/sinyal (insightRepository) |
 | `analysis/EconomicCalendarProvider.tsx` | `useEconomicCalendar` | Takvim, otomatik yenileme, hatırlatmalar |
@@ -23,7 +24,7 @@
 | `subscription/SubscriptionProvider.tsx` | `useSubscription` | RevenueCat durumu, paketler, satın alma/geri yükleme |
 | `subscription/useProGate.ts` | `useProGate(feature)` | Ücretsiz kullanım sayacı + paywall'a yönlendirme |
 | `account/AccountProvider.tsx` | `useAccount` | Google/Apple bağlama, yedekleme/geri yükleme |
-| `widget/HomeWidgetProvider.tsx` | `useHomeWidget` | Widget seçimi, snapshot gönderme |
+| `widget/HomeWidgetProvider.tsx` | `useHomeWidget` | Fiyat widget'ı seçimi + kasa widget'ı (gizlilik), snapshot gönderme; `PortfolioProvider` içinde |
 | `tour/TourProvider.tsx`, `tourTargets.ts` | `useTour` | Uygulama turu durumu, hedef ölçümleri |
 | `engagement/useValueMoments.ts` | `useValueMoments` | "Değer anı" → puan isteği / Pro teklifi |
 | `snackbar/SnackbarProvider.tsx` | `useSnackbar` | Alt bilgi mesajları |
@@ -33,10 +34,11 @@
 
 | Dosya | Ne |
 |---|---|
-| `marketRepository.ts` | Fiyat datasource'u sarar |
+| `marketRepository.ts` | Fiyat datasource'u sarar; canlı akışı (`startLive`/`stopLive`) yönetir |
 | `portfolioRepository.ts` (~400) | Holdings saklama, değerleme, pozisyon/dağılım hesapları, `valueSeries` |
 | `alarmRepository.ts` | Alarm saklama (`altin_kasam_alarms_v1`) |
 | `goalRepository.ts` | Hedef + onboarding bayrağı |
+| `zakatRepository.ts` | Zekât hesabı (`compute`), ayarlar (`altin_kasam_zakat_v1`), hatırlatmalar (`zakat-reminder*`) |
 | `insightRepository.ts` (~250) | Kurala dayalı duygu analizi (sözlük `constants/insights.ts`) |
 | `economicCalendarRepository.ts`, `economicReportRepository.ts` | Takvim ve rapor (altın/gümüş yorum kuralları) |
 | `weeklyAnalysisRepository.ts` | Haftalık analizler |
@@ -48,19 +50,20 @@
 | `communityRepository.ts` | Yayıncı RSS haberleri (topluluk beklentisi analizi) |
 | `subscriptionRepository.ts`, `freeUsageRepository.ts`, `trialReminderRepository.ts` | Abonelik, ücretsiz kullanım sayaçları, deneme hatırlatması |
 | `accountRepository.ts` | Hesap yedeği (`ACCOUNT_SYNC_KEYS` → bulut) |
-| `homeWidgetRepository.ts` | Widget seçimi + snapshot |
+| `homeWidgetRepository.ts` | Fiyat widget'ı seçimi + snapshot; kasa widget'ı `buildVaultProps`/`pushVault`, gizlilik (`altin_kasam_vault_widget_hidden_v1`) |
 | `goldRateHistoryRepository.ts` | Altın çeşidi geçmişi |
 | `tourRepository.ts` | Tur görüldü bayrağı |
 
 ## Datasources (`src/data/datasources/`)
 
 - **HTTP temeli:** `http.ts` (`/api/...` → dev'de Metro, release'de `EXPO_PUBLIC_API_ORIGIN`)
-- **Fiyat:** `hasfiyatMarketDatasource.ts` (canlı), `marketDatasource.ts` (arayüz), `mockMarketDatasource.ts`, `priceHistoryStore.ts` (cihazda biriken örnekler)
-- **Grafik geçmişi:** `chartHistoryDatasource.ts` → `hasfiyatMetalHistoryDatasource.ts`, `hasfiyatHistoryDatasource.ts`, `brentHistoryDatasource.ts`
+- **Fiyat:** `hasfiyatMarketDatasource.ts` (REST + akış gövdesini modele çevirir, `quotesFrom`), `priceStreamDatasource.ts` (aracı sunucuya WebSocket, ~1,5 sn'de bir yama), `marketDatasource.ts` (arayüz), `mockMarketDatasource.ts`, `priceHistoryStore.ts` (cihazda biriken örnekler)
+- **Grafik geçmişi:** `chartHistoryDatasource.ts` → `hasfiyatMetalHistoryDatasource.ts`, `hasfiyatHistoryDatasource.ts`, `brentHistoryDatasource.ts`, `dollarHistoryDatasource.ts` (DXY + USD/TL; `useDollarChart`)
 - **Topluluk:** `liveCommunityDatasource.ts` = `blueskyCommunitySource.ts` + `publisherRssCommunitySource.ts` (`rss.ts`), `mockCommunityDatasource.ts`
 - **Analiz/takvim:** `weeklyAnalysisDatasource.ts`, `economicCalendarDatasource.ts`
 - **Alarm sunucu senkronu:** `alarmSyncDatasource.ts`
-- **Bildirim:** `notificationsDatasource.ts` (yerel bildirim, `scheduleAt`, `onOpen`)
+- **Bildirim:** `notificationsDatasource.ts` (yerel bildirim, `scheduleAt`, `onOpen`; Expo ve Firebase push'undaki `path`)
+- **Firebase Messaging (iOS):** `fcmDatasource.ts` (FCM kaydı/token; Firebase konsolundan bildirim için). Android'de bağlanmaz (`react-native.config.js`), orada `expo-notifications` zaten FCM kullanır.
 - **Satın alma:** `purchasesDatasource.ts` (RevenueCat)
 - **Hesap:** `firebaseAuthDatasource.ts`, `socialSignInDatasource.ts`, `accountBackupDatasource.ts`
 - **Ölçüm:** `analyticsDatasource.ts` (PostHog + Firebase olayları), `crashDatasource.ts` (Crashlytics), `conversionDatasource.ts`, `engagementDatasource.ts`
@@ -84,5 +87,5 @@
 
 ## Domain (`src/domain/`)
 `models/index.ts`: `MetalQuote`, `GoldRate`, `MarketQuotes`, `ChartSeries`, `EconomicEvent`, `WeeklyAnalysis`, `PriceAlarm`,
-`Holding`, `PortfolioPosition`, `PortfolioSnapshot`, `InvestmentGoal`, `MetalInsight`, `SubscriptionPackage`, `CommunityPost`, `HomeWidgetProps`…
+`Holding`, `PortfolioPosition`, `PortfolioSnapshot`, `InvestmentGoal`, `MetalInsight`, `SubscriptionPackage`, `CommunityPost`, `HomeWidgetProps`, `VaultWidgetProps`…
 `enums/index.ts`: `GoldKarat`, `GoldForm`, `MetalSymbol`, `BRENT`, `CommunityPostKind`, `GOLD_PURITY`.

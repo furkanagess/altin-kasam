@@ -186,6 +186,12 @@ export function TourOverlay() {
       show(MetalSymbol.XAG);
       await wait(850, timers);
       if (!alive) return;
+      show('usdtry');
+      await wait(850, timers);
+      if (!alive) return;
+      show('dxy');
+      await wait(850, timers);
+      if (!alive) return;
       show(BRENT);
       await wait(850, timers);
       if (!alive) return;

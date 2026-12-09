@@ -161,7 +161,7 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
   const [state, setState] = useState<LoadState>('loading');
   const [error, setError] = useState<string | null>(null);
   const [snapshot, setSnapshot] = useState<MarketSnapshot | null>(null);
-  const [requestedTimeframe, setTimeframe] = useState<Timeframe>('1D');
+  const [requestedTimeframe, setTimeframe] = useState<Timeframe>('1W');
   const [preferredCurrency, setPreferredCurrency] = useState<Currency>('TRY');
   const [unit, setUnit] = useState<ChartUnit>('gram');
   const [ounceCurrency, setOunceCurrency] = useState<Currency>('USD');
@@ -350,6 +350,32 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
     await fetchSnapshot();
   }, [fetchSnapshot]);
 
+  // Canlı akış (aracı sunucu yapılandırıldıysa): fiyat değiştikçe (~1,5 sn) gelir, REST yoklaması
+  // akış canlıyken atlanır. Arka planda bağlantı kapanır; akış koparsa yoklama hemen devralır.
+  const streamLive = useRef(false);
+  useEffect(() => {
+    if (!marketRepository.liveAvailable) return;
+    const onStatus = (status: 'connecting' | 'live' | 'down') => {
+      const wasLive = streamLive.current;
+      streamLive.current = status === 'live';
+      if (wasLive && status === 'down' && AppState.currentState !== 'background') void refresh();
+    };
+    const start = () => marketRepository.startLive({ onSnapshot, onStatus });
+    const stop = () => {
+      streamLive.current = false;
+      marketRepository.stopLive();
+    };
+    if (AppState.currentState !== 'background') start();
+    const subscription = AppState.addEventListener('change', (next) => {
+      if (next === 'active') start();
+      else if (next === 'background') stop();
+    });
+    return () => {
+      subscription.remove();
+      stop();
+    };
+  }, [onSnapshot, refresh]);
+
   const loadCharts = useCallback(
     async (tf: Timeframe, chartCurrency: Currency, chartUnit: ChartUnit, brentCcy: Currency, force = true) => {
       const paramsOf = (symbol: ChartSymbol) => seriesParams(symbol, chartUnit, chartCurrency, brentCcy);
@@ -405,7 +431,13 @@ export function MarketProvider({ children }: { children: React.ReactNode }) {
         () => {
           // Çevrimdışıyken yoklanmaz; bağlantı gelince `useNetworkRecovery` hemen yeniler.
           // Web'de görünür ama uzun süredir dokunulmayan sekme de yoklamaz (`userActivity`).
-          if (AppState.currentState !== 'background' && !networkMonitor.isOffline() && isUserActive()) void refresh();
+          if (
+            !streamLive.current &&
+            AppState.currentState !== 'background' &&
+            !networkMonitor.isOffline() &&
+            isUserActive()
+          )
+            void refresh();
           schedule();
         },
         isMarketClosed() ? POLL_INTERVAL_CLOSED_MS : POLL_INTERVAL_MS,

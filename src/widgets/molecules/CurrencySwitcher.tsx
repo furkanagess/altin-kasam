@@ -157,5 +157,5 @@ const useStyles = makeStyles((colors) => ({
     top: -4,
     right: 2,
   },
-  proMarkCompact: { top: -8, right: -6 },
+  proMarkCompact: { top: -6, right: -6 },
 }));

@@ -1,4 +1,5 @@
 import { getInstallId as installId } from '@/src/core/storage/installId';
+import { NOTIFICATION_SOUND_ID } from '@/src/data/datasources/notificationsDatasource';
 import type { PriceAlarm } from '@/src/domain/models';
 
 /** Firebase `syncAlarms` ucu; boşsa sunucu tarafı alarm kapalıdır ve alarmlar yalnızca cihazda kontrol edilir. */
@@ -30,7 +31,7 @@ export const alarmSyncDatasource = {
       const res = await fetch(SYNC_URL, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ installId: await installId(), pushToken, alarms }),
+        body: JSON.stringify({ installId: await installId(), pushToken, sound: NOTIFICATION_SOUND_ID, alarms }),
         signal: controller.signal,
       });
       if (!res.ok) return null;

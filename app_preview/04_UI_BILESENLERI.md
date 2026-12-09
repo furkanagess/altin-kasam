@@ -3,12 +3,13 @@
 Yeni bileşen yazmadan önce buradakilere bak; çoğu ihtiyaç zaten var.
 
 ## Atoms (`src/widgets/atoms/`)
-`AppText` (variant/tone), `AppButton`, `Screen` (ekran sarmalayıcı, scroll/padding), `Badge`, `ProMark` (PRO etiketi),
+`AppText` (variant/tone), `AppButton`, `Screen` (ekran sarmalayıcı, scroll/padding), `Badge`, `ProMark` (Pro kilidi; yalnızca kapalı özellikte),
 `Spacer`, `TourTarget` (tur hedefi sarmalayıcı), `HeaderCloseButton`, `HeaderSupportButton`, `FlashingText` (fiyat değişim yanıp sönmesi),
-ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `PortfolioAssetIcon`, `TabIcon`, `ThemePreferenceIcon`.
+ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `LockIcon`, `MetalIcon`, `PortfolioAssetIcon`, `TabIcon`, `ThemePreferenceIcon`.
+`BullionArt`: metal degradeli çizimler, `CoinArt` (altın/gümüş sikke), `GoldBarArt`, `BangleArt`, `VaultArt` (çelik kasa); onboarding'de kullanılıyor.
 
 ## Molecules (`src/widgets/molecules/`)
-- Fiyat: `ExpandablePriceRow` (Piyasa satırı), `PriceRow`, `PriceTimestamp`, `UnitSwitcher` (gram/ons), `CurrencySwitcher`
+- Fiyat: `ExpandablePriceRow` (Piyasa satırı; fiyat altında birimin son güncelleme saati), `PriceRow`, `PriceTimestamp` (+ bağlamsız `PriceTimeLabel`), `MarketStatusBadge` (Piyasa başlığında Açık/Kapalı, `isMarketClosed`), `UnitSwitcher` (gram/ons), `CurrencySwitcher`
 - Kart/liste: `GoldAssetCard`, `OtherAssetCard`, `EconomicEventRow`, `SectionHeader`, `EmptyState`, `VaultEmptyState`, `ScrollRow`
 - Girdi: `QuantityStepper`, `CardQuantityControl`, `TopTabs`, `HashtagChip`
 - Pro: `PremiumBlur` (bulanık içerik), `PremiumLock`
@@ -25,9 +26,17 @@ ikonlar: `BellIcon`, `ClockIcon`, `FlagIcon`, `GoldAssetIcon`, `MetalIcon`, `Por
 | `HoldingListItem`, `GoalCard`, `GoalForm`, `PortfolioShareCard`, `VaultDropAnimation` | Kasam |
 | `InsightCard`, `InfoSheet` | Topluluk beklentisi (Topluluk sekmesi) / bilgi sheet |
 | `WeeklyAnalysisCard`, `EconomicCalendarList`, `CalendarPremiumTeaser` | Analiz |
-| `ReelsSection`, `ReelFeaturedCard`, `ReelTile` (`ReelTileSkeleton`) | Analiz: son reels kartı + kapak ızgarası; görülmemiş kapak altın çerçeveli |
-| `PaywallHero`, `PaywallFeatureMarquee` | Paywall |
+| `InstagramIcon` (atom), `InstagramButton` | Reels: Instagram logosu (renkli/tek renk) ve marka gradyanlı "Instagram’da izle" düğmesi |
+| `AssetSwitcher` | Piyasa: grafik varlığı seçici (simgeli kayan çipler: Altın, Gümüş, Dolar, DXY, Petrol, Rasyo) |
+| `EventGuideButton` (+ `openEventGuide`) | Takvim kartları/rapor: "Neden önemli?" → `event-guide` alt sayfası |
+| `NextEconomicEventCard`, `AnalysisOutlookCards` | Analiz: sıradaki açıklama (geri sayım + hatırlat) / haftalık beklenti kartları |
+| `WeeklyAnalysisArt`, `AnalysisLevelsTable` | Haftalık analiz görseli (SVG, kart ve detay başlığı) / seviye kartları + alarm |
+| `ReelsSection`, `ReelFeaturedCard`, `ReelTile` (`ReelTileSkeleton`, `ReelDurationBadge`) | Analiz: son reels kartı (seri + Kısaca) + kapak ızgarası (tarih · süre); görülmemiş kapak altın çerçeveli; tüm özetlerde seri süzgeci |
+| `PaywallHero`, `PaywallFeatureList` | Paywall (öne çıkan özellikler + "+ X özellik daha") |
 | `OnboardingDemos` (~1000) | Onboarding hareketli demoları |
+| `OnboardingFlow` | Onboarding destesi: `DeckCard`, `PageGlow`, `PageCopy`, `PageIndicator`, `NextButton` (hepsi `progress`'ten beslenir) |
+| `OnboardingOrbit` | V2 onboarding (kartsız, 4 adım, Pro yok): dönen altın yörüngesi, parallax yazı, ince ilerleme çizgisi, altta Geri + Devam; `app/onboarding.tsx` ve `onboarding-demo` |
+| `OnboardingScenes` | V2 onboarding sahneleri: `LivePriceScene`, `SavingsScene` (birikim grafiği, hep görünen bugünkü değişim ve toplam kâr örneği), `AlarmScene` (hedef + anlık fiyat balonu + 3 adım çubuğu + bildirim), `EventsScene` (bayrak + FED/TÜFE/NFP/TCMB; sırayla yanar, yanık kalır) |
 | `TourOverlay` | Spotlight tur katmanı |
 | `AccountLinkSection` | Ayarlar > Hesap |
 | `NetworkBanner` | Bağlantı yok şeridi |

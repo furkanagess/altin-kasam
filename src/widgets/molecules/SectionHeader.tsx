@@ -8,7 +8,7 @@ type Props = {
   /** Metin verilirse alt başlık stiliyle yazılır; bileşen olduğu gibi gösterilir. */
   subtitle?: React.ReactNode;
   right?: React.ReactNode;
-  /** Başlığın yanında PRO işareti; bölüm Pro içerik barındırıyorsa. */
+  /** Başlığın yanında kilit işareti; bölüm kullanıcıya kapalıysa. */
   pro?: boolean;
 };
 

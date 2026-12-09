@@ -58,6 +58,9 @@ Kullananlar `promoCodes/{KOD}/redemptions` altında görünür (`appUserId`, `in
 
 - Aynı kod aynı kullanıcı (RevenueCat kimliği) ya da aynı cihaz kurulumu tarafından bir kez kullanılır.
 - Kullanıcının süren bir promosyon Pro'su varsa yeni süre onun **bitişine eklenir**.
+- Süre dolunca uygulama açık olsa bile Pro kapanır: bitiş anında ve uygulama öne geldiğinde RevenueCat'e
+  yeniden sorulur. Çevrimdışı kullanıcıda da yenilenmeyecek haklar cihaz saatiyle kesilir (SDK'nın 3 günlük
+  çevrimdışı toleransı bu haklara uygulanmaz). Yenilenen aboneliklere bu kural uygulanmaz.
 - Kaba kuvvete karşı: kurulum başına saatte 10, IP başına saatte 30 deneme.
 - RevenueCat'e yazılamazsa ayrılan hak geri bırakılır (sayaç düşer, kayıt silinir).
 - Kullanıcı sonradan hesap bağlarsa (Google/Apple) RevenueCat anonim kimliği hesaba taşır, Pro da onunla gider.

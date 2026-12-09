@@ -5,6 +5,7 @@ import { useBreakpoint } from '@/src/core/theme/web';
 import { LEGAL_LINKS } from '@/src/core/constants/premium';
 import { FONT_SCALES, makeStyles, paddings, radii, useTheme, type ThemePreference } from '@/src/core/theme';
 import { useGoal } from '@/src/viewmodels/goal/GoalProvider';
+import { TOUR_ENABLED } from '@/src/core/constants/tour';
 import { useTour } from '@/src/viewmodels/tour/TourProvider';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { AppText } from '@/src/widgets/atoms/AppText';
@@ -110,7 +111,6 @@ function MembershipCard({
               <Rect width="100%" height="100%" fill="url(#proBannerFade)" />
             </Svg>
             <View style={styles.bannerContent} pointerEvents="none">
-              <Text style={styles.bannerEyebrow}>ALTIN KASAM PRO</Text>
               <Text style={styles.bannerTitle} numberOfLines={2}>
                 Piyasayı bir adım önden takip et
               </Text>
@@ -140,7 +140,6 @@ function MembershipCard({
   const actions: MembershipAction[] = configured
     ? [
         { label: 'Aboneliği yönet', onPress: () => router.push('/manage-subscription') },
-        { label: 'Hediye kodu', onPress: () => router.push('/redeem') },
       ]
     : [];
 
@@ -416,14 +415,25 @@ export default function SettingsScreen() {
         ) : null}
           </>
         )}
+        {/* Hediye kodu her planda doğrudan girilebilir; RevenueCat yoksa kod kullanılamaz. */}
+        {configured ? (
+          <>
+            <View style={styles.divider} />
+            <SettingsRow
+              title="Hediye kodu kullan"
+              detail="Kodunu gir, Pro hemen tanımlansın"
+              onPress={() => router.push('/redeem')}
+            />
+          </>
+        ) : null}
         <View style={styles.divider} />
         <SettingsRow
           title="Yatırım hedefi"
           detail={goal ? `${goal.grams} g · ${goal.period === 'yearly' ? 'yıllık' : 'aylık'}` : 'Hedef belirlenmedi'}
           onPress={() => router.push('/goal')}
         />
-        {/* Tur telefon düzenine göredir; geniş web ekranında gösterilmez. */}
-        {wideWeb ? null : (
+        {/* Tur telefon düzenine göredir; geniş web ekranında ve tur kapalıyken gösterilmez. */}
+        {wideWeb || !TOUR_ENABLED ? null : (
           <>
             <View style={styles.divider} />
             <SettingsRow
@@ -433,6 +443,17 @@ export default function SettingsScreen() {
             />
           </>
         )}
+        {/* V2 onboarding önizlemesi; yalnızca geliştirme derlemesinde görünür. */}
+        {__DEV__ ? (
+          <>
+            <View style={styles.divider} />
+            <SettingsRow
+              title="Yeni tanıtım (demo)"
+              detail="V2 onboarding önizlemesi, yalnızca geliştirmede"
+              onPress={() => router.push('/onboarding-demo')}
+            />
+          </>
+        ) : null}
       </View>
 
       <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>DESTEK</AppText>
@@ -512,7 +533,6 @@ const useStyles = makeStyles((colors) => ({
     justifyContent: 'center',
     gap: 6,
   },
-  bannerEyebrow: { color: colors.brand.gold, fontSize: 11, fontWeight: '800', letterSpacing: 1.4 },
   bannerTitle: { color: '#FFFFFF', fontSize: 18, lineHeight: 22, fontWeight: '800' },
   bannerPerks: { gap: 3, marginTop: 2 },
   bannerPerk: { flexDirection: 'row', alignItems: 'center', gap: 6 },
@@ -555,7 +575,7 @@ const useStyles = makeStyles((colors) => ({
     borderRadius: 999,
     backgroundColor: colors.brand.gold,
   },
-  upgradePillText: { fontSize: 13, fontWeight: '700', color: colors.text.onGold },
+  upgradePillText: { fontSize: 13, fontWeight: '700', color: colors.surface.canvas },
   memberActions: {
     flexDirection: 'row',
     alignItems: 'center',

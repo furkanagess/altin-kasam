@@ -16,6 +16,8 @@ import { SafeAreaView, useSafeAreaInsets } from 'react-native-safe-area-context'
 type Props = {
   children: React.ReactNode;
   scroll?: boolean;
+  /** iOS: klavye açılınca kaydırma alanı içeriği yukarı alır (ekranın ortasında giriş alanı olan formlar). */
+  keyboardInsets?: boolean;
   onRefresh?: () => void;
   refreshing?: boolean;
   style?: StyleProp<ViewStyle>;
@@ -42,6 +44,7 @@ type Props = {
 export function Screen({
   children,
   scroll,
+  keyboardInsets,
   onRefresh,
   refreshing,
   style,
@@ -98,6 +101,7 @@ export function Screen({
           contentContainerStyle={[styles.content, centered, contentStyle]}
           keyboardShouldPersistTaps="handled"
           keyboardDismissMode="on-drag"
+          automaticallyAdjustKeyboardInsets={keyboardInsets}
           refreshControl={
             onRefresh ? (
               <RefreshControl refreshing={!!refreshing} onRefresh={onRefresh} tintColor={colors.brand.gold} />

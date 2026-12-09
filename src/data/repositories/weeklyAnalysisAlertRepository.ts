@@ -1,6 +1,6 @@
 import { getInstallId } from '@/src/core/storage/installId';
 import { storageGet, storageSet } from '@/src/core/storage/storage';
-import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
+import { NOTIFICATION_SOUND_ID, notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
 
 const ENABLED_KEY = 'altin_kasam_weekly_analysis_alert_v1';
 const SYNCED_KEY = 'altin_kasam_weekly_analysis_alert_synced_v1';
@@ -38,7 +38,7 @@ export const weeklyAnalysisAlertRepository = {
       const enabled = isPremium && (await this.isEnabled());
       const pushToken = enabled ? await notificationsDatasource.getPushToken() : null;
       if (enabled && !pushToken) return false; // izin yok: izin verilince bir sonraki açılışta kaydolur
-      const signature = enabled ? `on:${pushToken}` : 'off';
+      const signature = enabled ? `on:${NOTIFICATION_SOUND_ID}:${pushToken}` : 'off';
       const last = await storageGet<Synced>(SYNCED_KEY);
       // Hiç kaydolmamış cihaz için "kapalı" isteği atılmaz.
       if (!last && signature === 'off') return true;
@@ -50,7 +50,7 @@ export const weeklyAnalysisAlertRepository = {
         const res = await fetch(SUBSCRIBE_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ installId: await getInstallId(), pushToken, enabled, topic: 'weekly' }),
+          body: JSON.stringify({ installId: await getInstallId(), pushToken, enabled, sound: NOTIFICATION_SOUND_ID, topic: 'weekly' }),
           signal: controller.signal,
         });
         if (!res.ok) return false;

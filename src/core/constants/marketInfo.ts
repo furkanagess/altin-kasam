@@ -94,6 +94,25 @@ export const MARKET_INFO = {
     ],
     note: 'Rasyo ons altın ve ons gümüş fiyatlarından hesaplanır. Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.',
   },
+  dxy: {
+    title: 'Dolar endeksi (DXY)',
+    intro: 'Doların euro, yen, sterlin gibi altı büyük para birimine karşı değerini ölçen endeks.',
+    items: [
+      { title: 'DXY yükselirse', body: 'Altın dolarla fiyatlandığı için diğer para birimleriyle alanlar için pahalanır; ons altına genellikle baskı gelir.' },
+      { title: 'DXY düşerse', body: 'Ons altın ve gümüş genellikle desteklenir.' },
+      { title: 'Neyi izler?', body: 'Fed faiz beklentisi ve ABD verileri DXY’yi en çok hareket ettiren etkenlerdir.' },
+    ],
+    note: 'Kaynak: ICE ABD Dolar Endeksi (Yahoo Finance). Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.',
+  },
+  usdtry: {
+    title: 'Dolar (USD/TL)',
+    intro: 'Bir doların kaç TL ettiği. Türkiye’deki altın fiyatının iki bileşeninden biridir.',
+    items: [
+      { title: 'Gram altın', body: 'Gram altın ≈ ons altın × dolar/TL ÷ 31,1. Ons sabitken kur yükselirse gram altın da yükselir.' },
+      { title: 'Neyi izler?', body: 'TCMB faiz kararları ve Türkiye enflasyonu kuru en çok etkileyen verilerdir.' },
+    ],
+    note: 'Kaynak: Harem (Hasfiyat) USD/TL. Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.',
+  },
 } satisfies Record<string, InfoContent>;
 
 export type MarketInfoId = keyof typeof MARKET_INFO;

@@ -26,6 +26,7 @@ export default function ReelsScreen() {
         failed={reels.failed}
         seenIds={reels.seenIds}
         onRetry={() => void reels.refresh()}
+        filterable
       />
       <AppText variant="caption" tone="tertiary" style={styles.disclaimer}>
         Bilgilendirme amaçlıdır, yatırım tavsiyesi değildir.

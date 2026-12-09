@@ -25,7 +25,6 @@ import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvi
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { BellIcon } from '@/src/widgets/atoms/BellIcon';
 import { GoldSilverRatioIcon, MetalIcon } from '@/src/widgets/atoms/MetalIcon';
-import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { router } from 'expo-router';
 import React, { useState } from 'react';
 import { ActivityIndicator, Pressable, StyleSheet, View } from 'react-native';
@@ -296,7 +295,7 @@ export function AnalysisLevelsTable({ levels }: { levels: Level[] }) {
           disabled={saving || done}
           style={({ pressed }) => [styles.setAll, done && styles.setAllDone, pressed && styles.pressed]}
           accessibilityRole="button"
-          accessibilityLabel={done ? 'Tüm seviyelerde alarm kurulu' : 'Tüm seviyelere alarm kur'}
+          accessibilityLabel={done ? 'Tüm seviyelerde alarm kurulu' : isPremium ? 'Tüm seviyelere alarm kur' : 'Tüm seviyelere Pro ile alarm kur'}
         >
           {saving ? (
             <ActivityIndicator color={colors.text.onGold} />
@@ -306,20 +305,16 @@ export function AnalysisLevelsTable({ levels }: { levels: Level[] }) {
               <AppText variant="bodyStrong" style={done ? styles.setAllDoneText : styles.setAllText}>
                 {done
                   ? 'Tüm seviyelerde alarm kurulu'
-                  : isPremium && pending.length < targets.length
-                    ? `Kalan ${pending.length} seviyeye alarm kur`
-                    : 'Tüm seviyelere alarm kur'}
+                  : !isPremium
+                    ? 'Tüm seviyelere Pro ile alarm kur'
+                    : pending.length < targets.length
+                      ? `Kalan ${pending.length} seviyeye alarm kur`
+                      : 'Tüm seviyelere alarm kur'}
               </AppText>
-              {isPremium ? null : <ProMark />}
             </>
           )}
         </Pressable>
       ) : null}
-      <AppText variant="caption" tone="tertiary" style={styles.hint}>
-        {isPremium
-          ? 'Bir seviyeye alarm kurmak için kutudaki zile dokun.'
-          : 'Pro ile seviyelere tek dokunuşla alarm kur, fiyatın seviyelere uzaklığını canlı izle.'}
-      </AppText>
     </View>
   );
 }
@@ -406,5 +401,4 @@ const useStyles = makeStyles((colors) => ({
   setAllText: { color: colors.text.onGold },
   setAllDone: { backgroundColor: colors.surface.goldTint, borderWidth: 1, borderColor: colors.brand.goldSoft },
   setAllDoneText: { color: colors.brand.goldDeep },
-  hint: { textAlign: 'center' },
 }));

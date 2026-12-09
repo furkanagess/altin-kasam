@@ -1,5 +1,6 @@
 import { makeStyles, radii, useTheme } from '@/src/core/theme';
 import { AppText } from '@/src/widgets/atoms/AppText';
+import { LockIcon } from '@/src/widgets/atoms/LockIcon';
 import { BlurTargetView, BlurView } from 'expo-blur';
 import React, { useRef, type ComponentRef, type ReactNode } from 'react';
 import { StyleSheet, View } from 'react-native';
@@ -17,7 +18,7 @@ type Props = {
  */
 export function PremiumBlur({ locked, label = 'Pro ile gör', children }: Props) {
   const styles = useStyles();
-  const { scheme } = useTheme();
+  const { colors, scheme } = useTheme();
   const targetRef = useRef<ComponentRef<typeof View> | null>(null);
   if (!locked) return <>{children}</>;
 
@@ -37,12 +38,13 @@ export function PremiumBlur({ locked, label = 'Pro ile gör', children }: Props)
         tint={scheme}
         style={styles.blur}
       >
+        <LockIcon color={colors.brand.goldDeep} size={14} />
         <AppText
           variant="bodyStrong"
           style={styles.label}
           accessibilityLabel={`${label}, Pro özellik`}
         >
-          🔒 {label}
+          {label}
         </AppText>
       </BlurView>
     </View>
@@ -53,6 +55,8 @@ const useStyles = makeStyles((colors) => ({
   wrap: { borderRadius: radii.md, overflow: 'hidden' },
   blur: {
     ...StyleSheet.absoluteFill,
+    flexDirection: 'row',
+    gap: 6,
     alignItems: 'center',
     justifyContent: 'center',
   },

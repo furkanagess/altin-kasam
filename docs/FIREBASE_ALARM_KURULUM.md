@@ -69,6 +69,9 @@ yalnızca `checkAlarms` değişir; istemci ve Firestore şeması aynı kalır.
 - **Gizlilik:** Firebase'e varlık, yön, hedef, push token ve cihaz kimliği yazılır. `docs/legal/gizlilik-politikasi.md`
   ve mağaza veri güvenliği formu buna göre güncellenmeli (KVKK aydınlatma metni dahil).
 - **Teslimat garantisi yoktur:** Expo Push / FCM / APNs en iyi çabayla çalışır; ağ ve pil tasarrufu gecikme yaratabilir.
+  Geçici Expo hatasında push üç kez denenir, olmazsa alarm sonraki dakikaya kalır. `checkAlarms` logundaki
+  `alarm push: Expo kabul etti` satırının `ids` değerleriyle teslim sonucu 24 saat içinde sorgulanabilir:
+  `curl -H "Content-Type: application/json" -X POST https://exp.host/--/api/v2/push/getReceipts -d '{"ids":["<id>"]}'`
 - Hasfiyat'ın webhook / WebSocket özellikleri ve kotası bu belgede doğrulanmadı; paket sözleşmenizden kontrol edin.
 
 ## Test

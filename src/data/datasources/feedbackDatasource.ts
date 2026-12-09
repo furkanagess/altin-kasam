@@ -62,6 +62,12 @@ export const feedbackDatasource = {
     void module?.impactAsync(module.ImpactFeedbackStyle.Medium).catch(() => {});
   },
 
+  /** Seçim değişti (ör. grafik varlığı): çok hafif tık. */
+  selection(): void {
+    const module = loadHaptics();
+    void module?.selectionAsync().catch(() => {});
+  },
+
   /** Kısa altın "çın" sesi (miktar artışı); oynatıcı bir kez oluşturulur, her seferinde baştan çalar. */
   playCoinChlinc(): void {
     const module = loadAudio();

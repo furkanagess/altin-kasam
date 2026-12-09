@@ -32,8 +32,8 @@ Import alias: `@/` = proje kökü (örn. `@/src/core/theme`).
 
 ## Provider sırası (`src/providers/AppProviders.tsx`)
 
-Dıştan içe: `Snackbar` → `AnalyticsTracker` → `Account` → `Subscription` → `Goal` → `Market` → `HomeWidget`
-→ `Portfolio` → `Alarm` → `Community` → `EconomicCalendar`.
+Dıştan içe: `Snackbar` → `AnalyticsTracker` → `Account` → `Subscription` → `Goal` → `Market` → `Portfolio`
+→ `HomeWidget` → `Zakat` → `Alarm` → `Community` → `EconomicCalendar`.
 Bir hook başka bir provider'ın verisini kullanıyorsa o provider dışta olmalı (ör. Alarm, Portfolio içinde).
 
 Kök: `app/_layout.tsx` → `GestureHandlerRootView` → `ThemeProvider` → `AppProviders` → `RootNavigator`
@@ -67,7 +67,9 @@ Bitirmeden önce **lint + typecheck** çalıştır (AGENTS.md).
 
 | Değişken | Nerede okunur |
 |---|---|
-| `HASFIYAT_API_KEY` (gizli) | `app/api/prices+api.ts`, `src/server/hasfiyatPrices.ts` |
+| `HASFIYAT_API_KEY` (gizli) | `app/api/prices+api.ts`, `src/server/hasfiyatPrices.ts`, `relay/` (aracı sunucunun kendi ortamında) |
+| `EXPO_PUBLIC_PRICE_STREAM_URL` | `src/data/datasources/priceStreamDatasource.ts` (canlı akış; boşsa REST yoklaması) |
+| `PRICE_RELAY_URL` (sunucu) | `src/server/hasfiyatPrices.ts` (`/api/prices` önce aracının `/snapshot`'ından okur) |
 | `FRED_API_KEY`, `EVDS_API_KEY` (gizli) | `src/server/economicCalendarService.ts`, `economicReport.ts` |
 | `TCMB_COMMERCIAL_PERMISSION`, `CLEVELAND_FED_PERMISSION` | `src/server/dataLicenses.ts` |
 | `ALARM_SERVER_SECRET` (gizli) | `app/api/alarm-values+api.ts` + Firebase |

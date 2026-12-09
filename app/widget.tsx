@@ -1,7 +1,6 @@
 import { APP_LANDING_URL } from '@/src/core/constants/stores';
 import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { getGoldAsset } from '@/src/core/constants/goldAssets';
-import type { Currency } from '@/src/core/constants/app';
 import {
   DEFAULT_HOME_WIDGET_OPTION_ID,
   HOME_WIDGET_OPTIONS,
@@ -10,8 +9,7 @@ import {
 } from '@/src/core/constants/homeWidget';
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { GoldForm, MetalSymbol } from '@/src/domain/enums';
-import type { HomeWidgetProps } from '@/src/domain/models';
-import { formatMoney } from '@/src/utils/format';
+import type { HomeWidgetProps, VaultWidgetProps } from '@/src/domain/models';
 import { useMarketViewModel } from '@/src/viewmodels/market/MarketProvider';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { useHomeWidget } from '@/src/viewmodels/widget/HomeWidgetProvider';
@@ -22,23 +20,124 @@ import { MetalIcon } from '@/src/widgets/atoms/MetalIcon';
 import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
-import React from 'react';
-import { Platform, Pressable, StyleSheet, View } from 'react-native';
+import { TopTabs } from '@/src/widgets/molecules/TopTabs';
+import { InfoSheet } from '@/src/widgets/organisms/InfoSheet';
+import React, { useState } from 'react';
+import { Platform, Pressable, StyleSheet, Switch, View } from 'react-native';
+import Svg, { Path } from 'react-native-svg';
 
 const ROW_ICON_WIDTH = 36;
+const PREVIEW_SIZE = 170;
+const PREVIEW_TREND_HEIGHT = PREVIEW_SIZE;
 
-const ADD_STEPS: Record<'ios' | 'android', string[]> = {
-  ios: [
-    'Ana ekranda boş bir alana basılı tut.',
-    'Sol üstteki “Düzenle”ye, ardından “Widget ekle”ye dokun.',
-    'Listeden “Altın Kasam”ı seç ve widget’ı yerleştir.',
-  ],
-  android: [
-    'Ana ekranda boş bir alana basılı tut.',
-    '“Widget’lar”a dokun.',
-    '“Altın Kasam”ı bul, widget’ı basılı tutup ana ekrana sürükle.',
-  ],
+/** Widget'taki soluk arka plan grafiğinin önizlemesi; noktalar `trendShape` çıktısıdır. */
+function TrendBackdrop({ points, color }: { points: number[]; color: string }) {
+  if (points.length < 2) return null;
+  const w = PREVIEW_SIZE;
+  const h = PREVIEW_TREND_HEIGHT;
+  const coords = points.map((y, i) => [(i / (points.length - 1)) * w, h - y * h] as const);
+  const line = coords.map(([x, y], i) => `${i === 0 ? 'M' : 'L'}${x.toFixed(1)} ${y.toFixed(1)}`).join(' ');
+  return (
+    <Svg width={w} height={h} style={StyleSheet.absoluteFill} pointerEvents="none">
+      <Path d={`${line} L${w} ${h} L0 ${h} Z`} fill={color} opacity={0.06} />
+      <Path d={line} stroke={color} strokeWidth={1.5} fill="none" opacity={0.16} strokeLinejoin="round" />
+    </Svg>
+  );
+}
+
+type WidgetKind = 'price' | 'vault';
+
+const KIND_TABS: readonly { id: WidgetKind; label: string }[] = [
+  { id: 'price', label: 'Fiyat' },
+  { id: 'vault', label: 'Kasa' },
+];
+
+const ADD_STEPS: Record<WidgetKind, Record<'ios' | 'android', string[]>> = {
+  price: {
+    ios: [
+      'Ana ekranda boş bir alana basılı tut.',
+      'Sol üstteki “Düzenle”ye, ardından “Widget ekle”ye dokun.',
+      'Listeden “Altın Kasam”ı seç ve fiyat widget’ını yerleştir.',
+    ],
+    android: [
+      'Ana ekranda boş bir alana basılı tut.',
+      '“Widget’lar”a dokun.',
+      '“Altın Kasam”ı bul, fiyat widget’ını basılı tutup ana ekrana sürükle.',
+    ],
+  },
+  vault: {
+    ios: [
+      'Ana ekranda boş bir alana basılı tut.',
+      'Sol üstteki “Düzenle”ye, ardından “Widget ekle”ye dokun.',
+      'Listeden “Altın Kasam”ı seç, “Kasam” widget’ına kaydır ve yerleştir.',
+    ],
+    android: [
+      'Ana ekranda boş bir alana basılı tut.',
+      '“Widget’lar”a dokun.',
+      '“Altın Kasam” altındaki “Kasam” widget’ını basılı tutup ana ekrana sürükle.',
+    ],
+  },
 };
+
+/** Ana ekrandaki kasa widget'ının uygulama içi benzeri; yerleşim `VaultWidget.ios.tsx` küçük boyuyla aynı. */
+function VaultPreview({ props }: { props: VaultWidgetProps | null }) {
+  const styles = useStyles();
+  const ready = props?.state === 'ready';
+  return (
+    <View style={styles.preview}>
+      <View style={styles.previewHeader}>
+        <View style={styles.flex}>
+          <AppText variant="caption" style={[styles.previewTitle, styles.vaultTitle]} numberOfLines={1}>
+            KASAM
+          </AppText>
+          <AppText variant="caption" tone="tertiary" style={styles.previewSubtitle} numberOfLines={1}>
+            {props?.hidden ? 'Tutarlar gizli' : 'Toplam değer'}
+          </AppText>
+        </View>
+        <View style={styles.dialBadge}>
+          <View style={styles.dial}>
+            <View style={styles.dialDot} />
+          </View>
+        </View>
+      </View>
+      {ready ? (
+        <View>
+          <AppText variant="h2" numberOfLines={1} adjustsFontSizeToFit style={styles.previewPrice}>
+            {props.total}
+          </AppText>
+          <View style={styles.previewFooter}>
+            <View style={[styles.changePill, props.dayUp ? styles.upSoft : styles.downSoft]}>
+              <AppText variant="caption" tone={props.dayUp ? 'up' : 'down'} style={styles.changeText} numberOfLines={1}>
+                {props.day}
+              </AppText>
+            </View>
+          </View>
+          <View style={styles.previewFooter}>
+            <AppText
+              variant="caption"
+              tone={props.pnlUp ? 'up' : 'down'}
+              style={[styles.small, styles.bold, styles.flex]}
+              numberOfLines={1}
+              adjustsFontSizeToFit
+            >
+              {props.pnl}
+            </AppText>
+            <AppText variant="caption" tone="tertiary" style={styles.small}>
+              {props.updatedAt}
+            </AppText>
+          </View>
+        </View>
+      ) : (
+        <View>
+          <AppText variant="bodyStrong">{props ? 'Kasana altın ekle' : 'Kasan yükleniyor'}</AppText>
+          <AppText variant="caption" tone="secondary">
+            {props ? 'Dokun, ilk varlığını ekle; değeri burada izle.' : ''}
+          </AppText>
+        </View>
+      )}
+    </View>
+  );
+}
 
 /** Ana ekrandaki widget'ın uygulama içi benzeri; yerleşim `PriceWidget.ios.tsx` ile aynı. */
 function WidgetPreview({ props }: { props: HomeWidgetProps | null }) {
@@ -48,6 +147,11 @@ function WidgetPreview({ props }: { props: HomeWidgetProps | null }) {
   const up = props?.up !== false;
   return (
     <View style={styles.preview}>
+      {props?.trend ? (
+        <View style={styles.trend} pointerEvents="none">
+          <TrendBackdrop points={props.trend} color={up ? colors.semantic.up : colors.semantic.down} />
+        </View>
+      ) : null}
       <View style={styles.previewHeader}>
         <View style={styles.flex}>
           <AppText variant="caption" style={[styles.previewTitle, { color: accent }]} numberOfLines={1}>
@@ -100,19 +204,15 @@ function widgetGroupOf(id: string): WidgetGroupId {
 
 function OptionRow({
   option,
-  price,
-  currency,
   selected,
   first,
   locked,
   onPress,
 }: {
   option: HomeWidgetOption;
-  price: number;
-  currency: Currency;
   selected: boolean;
   first: boolean;
-  /** Ücretsiz planda seçilemeyen birim: fiyatın yanında Pro etiketi. */
+  /** Ücretsiz planda widget'ta görünmeyen birim: seçilebilir, yanında Pro etiketi durur. */
   locked: boolean;
   onPress: () => void;
 }) {
@@ -124,7 +224,7 @@ function OptionRow({
       style={({ pressed }) => [styles.row, !first && styles.rowDivider, selected && styles.rowSelected, pressed && styles.pressed]}
       accessibilityRole="radio"
       accessibilityState={{ checked: selected }}
-      accessibilityLabel={`${option.label}, ${formatMoney(price, currency)}`}
+      accessibilityLabel={locked ? `${option.label}, Pro` : option.label}
     >
       <View style={styles.rowIcon}>
         {asset ? (
@@ -136,34 +236,31 @@ function OptionRow({
       <AppText variant="body" numberOfLines={1} style={[styles.rowLabel, selected && styles.bold]}>
         {option.label}
       </AppText>
-      <AppText variant="body" tone="secondary" style={styles.rowPrice}>
-        {formatMoney(price, currency)}
-      </AppText>
-      {locked ? (
-        <ProMark />
-      ) : (
-        <View style={[styles.radio, selected && styles.radioOn]}>
-          {selected ? <View style={styles.radioDot} /> : null}
-        </View>
-      )}
+      {locked ? <ProMark /> : null}
+      <View style={[styles.radio, selected && styles.radioOn]}>
+        {selected ? <View style={styles.radioDot} /> : null}
+      </View>
     </Pressable>
   );
 }
 
 export default function HomeWidgetScreen() {
   const styles = useStyles();
-  const { available, selectedId, select, preview, locked } = useHomeWidget();
+  const { available, selectedId, selectionLocked, select, preview, locked, vaultPreview, vaultHidden, setVaultHidden } =
+    useHomeWidget();
+  const [kind, setKind] = useState<WidgetKind>('price');
+  const selectedLabel = HOME_WIDGET_OPTIONS.find((o) => o.id === selectedId)?.label;
   const { openPaywall } = useSubscription();
-  const { displayQuotes, displayGoldRates, currency } = useMarketViewModel();
-  const steps = ADD_STEPS[Platform.OS === 'android' ? 'android' : 'ios'];
+  const [addHelp, setAddHelp] = useState(false);
+  const { displayQuotes, displayGoldRates } = useMarketViewModel();
+  // Fiyatı gelmeyen birim widget'ta boş kalır; listede gösterilmez (fiyat yazılmaz, yalnızca süzülür).
+  const options = HOME_WIDGET_OPTIONS.filter((option) =>
+    option.id === SILVER_WIDGET_OPTION_ID
+      ? displayQuotes.some((q) => q.symbol === MetalSymbol.XAG)
+      : displayGoldRates.some((rate) => rate.assetId === option.id),
+  );
+  const steps = ADD_STEPS[kind][Platform.OS === 'android' ? 'android' : 'ios'];
 
-  const options = HOME_WIDGET_OPTIONS.flatMap((option) => {
-    const price =
-      option.id === SILVER_WIDGET_OPTION_ID
-        ? displayQuotes.find((q) => q.symbol === MetalSymbol.XAG)
-        : displayGoldRates.find((r) => r.assetId === option.id);
-    return price ? [{ option, price }] : [];
-  });
 
   return (
     <Screen webWidth="readable" scroll>
@@ -176,61 +273,102 @@ export default function HomeWidgetScreen() {
           .
         </AppText>
       ) : null}
-      <View style={styles.top}>
-        <View style={styles.previewWrap}>
-          <WidgetPreview props={preview} />
-        </View>
-        {locked ? (
-          <AppText tone="secondary" style={styles.center}>
-            Gram altın widget’ı ücretsiz. Pro ile widget’ta istediğin altın türünü ya da gümüşü
-            gösterebilir, orta boy widget’ı kullanabilirsin.
-          </AppText>
-        ) : null}
-      </View>
+      <TopTabs tabs={KIND_TABS} value={kind} onChange={setKind} />
+      {kind === 'vault' ? (
+        <>
+          <View style={styles.top}>
+            <View style={styles.previewWrap}>
+              <VaultPreview props={vaultPreview} />
+            </View>
+            <AppText tone="secondary" style={styles.center}>
+              {locked
+                ? 'Kasanın toplam değeri, bugünkü değişimi ve kâr/zararı küçük boyda ücretsiz. Varlık dağılımını gösteren orta boy Pro’ya özel.'
+                : 'Küçük boy toplamı ve günlük değişimi, orta boy ayrıca varlık dağılımını gösterir. Dokununca Kasam açılır.'}
+            </AppText>
+          </View>
+          <View style={styles.gate}>
+            <AppButton label="Widget olarak ekle" onPress={() => setAddHelp(true)} />
+          </View>
+          <View style={[styles.card, styles.toggleRow]}>
+            <View style={styles.flex}>
+              <AppText variant="body">Tutarları gizle</AppText>
+              <AppText variant="caption" tone="tertiary">
+                Ana ekranda TL tutarları yerine •••• görünür; yüzdeler kalır.
+              </AppText>
+            </View>
+            <Switch value={vaultHidden} onValueChange={setVaultHidden} accessibilityLabel="Tutarları gizle" />
+          </View>
+        </>
+      ) : (
+        <>
+          <View style={styles.top}>
+            <View style={styles.previewWrap}>
+              <WidgetPreview props={preview} />
+            </View>
+            {selectionLocked ? (
+              <AppText tone="secondary" style={styles.center}>
+                {selectedLabel} widget’ı Pro’ya özel. Pro’yu açana kadar ana ekranda 24 ayar gram altın
+                görünür.
+              </AppText>
+            ) : locked ? (
+              <AppText tone="secondary" style={styles.center}>
+                24 ayar gram altın widget’ı ücretsiz; aşağıdaki adımlarla hemen ana ekranına ekleyebilirsin.
+              </AppText>
+            ) : null}
+          </View>
 
-      {locked ? (
-        <View style={styles.gate}>
-          <AppButton label="Pro’yu incele" variant="secondary" onPress={() => openPaywall('widget')} />
-        </View>
-      ) : null}
+          <View style={styles.gate}>
+            {selectionLocked ? (
+              <AppButton label="Pro ile hemen aç" onPress={() => openPaywall('widget')} />
+            ) : (
+              <AppButton label="Widget olarak ekle" onPress={() => setAddHelp(true)} />
+            )}
+          </View>
 
-      {!available ? (
+          {!available ? (
+            <View style={styles.notice}>
+              <AppText variant="caption" tone="secondary">
+                Bu sürümde widget kullanılamıyor. Widget’lar Expo Go’da ve web’de çalışmaz; uygulamanın
+                development build’i ya da mağaza sürümü gerekir. Seçimin kaydedilir.
+              </AppText>
+            </View>
+          ) : null}
+
+          <SectionHeader title="Widget’ta gösterilecek birim" />
+          {WIDGET_GROUPS.map((group) => {
+            const items = options.filter((option) => widgetGroupOf(option.id) === group.id);
+            if (!items.length) return null;
+            return (
+              <View key={group.id} style={styles.group}>
+                <AppText variant="caption" tone="tertiary" style={styles.groupTitle}>
+                  {group.label.toLocaleUpperCase('tr-TR')}
+                </AppText>
+                <View style={styles.card}>
+                  {items.map((option, i) => (
+                    <OptionRow
+                      key={option.id}
+                      option={option}
+                      selected={option.id === selectedId}
+                      first={i === 0}
+                      locked={locked && option.id !== DEFAULT_HOME_WIDGET_OPTION_ID}
+                      onPress={() => select(option.id)}
+                    />
+                  ))}
+                </View>
+              </View>
+            );
+          })}
+        </>
+      )}
+
+      {!available && kind === 'vault' ? (
         <View style={styles.notice}>
           <AppText variant="caption" tone="secondary">
             Bu sürümde widget kullanılamıyor. Widget’lar Expo Go’da ve web’de çalışmaz; uygulamanın
-            development build’i ya da mağaza sürümü gerekir. Seçimin kaydedilir.
+            development build’i ya da mağaza sürümü gerekir.
           </AppText>
         </View>
       ) : null}
-
-      <SectionHeader title="Widget’ta gösterilecek birim" />
-      {WIDGET_GROUPS.map((group) => {
-        const items = options.filter(({ option }) => widgetGroupOf(option.id) === group.id);
-        if (!items.length) return null;
-        return (
-          <View key={group.id} style={styles.group}>
-            <AppText variant="caption" tone="tertiary" style={styles.groupTitle}>
-              {group.label.toLocaleUpperCase('tr-TR')}
-            </AppText>
-            <View style={styles.card}>
-              {items.map(({ option, price }, i) => (
-                <OptionRow
-                  key={option.id}
-                  option={option}
-                  price={price.bid}
-                  currency={currency}
-                  selected={option.id === selectedId}
-                  first={i === 0}
-                  locked={locked && option.id !== DEFAULT_HOME_WIDGET_OPTION_ID}
-                  onPress={() =>
-                    locked && option.id !== DEFAULT_HOME_WIDGET_OPTION_ID ? openPaywall('widget') : select(option.id)
-                  }
-                />
-              ))}
-            </View>
-          </View>
-        );
-      })}
 
       <SectionHeader title="Nasıl eklenir?" />
       <View style={[styles.card, styles.steps]}>
@@ -241,9 +379,23 @@ export default function HomeWidgetScreen() {
         ))}
         <AppText variant="caption" tone="tertiary">
           Widget, uygulama açıkken dakikada bir ve uygulamadan çıkarken güncellenir; uygulama
-          kapalıyken son gönderilen fiyatı gösterir.
+          kapalıyken son gönderilen {kind === 'vault' ? 'kasa değerini' : 'fiyatı'} gösterir.
         </AppText>
       </View>
+      {addHelp ? (
+        <InfoSheet
+          visible
+          title="Widget’ı ana ekrana ekle"
+          intro={`${kind === 'vault' ? 'Kasa' : (selectedLabel ?? 'Seçtiğin birim')} widget’ı hazır. Telefon, widget’ı uygulamanın içinden eklemeye izin vermez; ana ekranda şu adımlarla ekleyebilirsin:`}
+          items={steps.map((step, i) => ({ title: `${i + 1}. adım`, body: step }))}
+          note={
+            kind === 'vault'
+              ? 'Tutarları gizleme seçeneğini buradan istediğin zaman değiştirebilirsin.'
+              : 'Eklediğin widget seçtiğin birimi gösterir; birimi buradan istediğin zaman değiştirebilirsin.'
+          }
+          onClose={() => setAddHelp(false)}
+        />
+      ) : null}
     </Screen>
   );
 }
@@ -251,8 +403,9 @@ export default function HomeWidgetScreen() {
 const useStyles = makeStyles((colors) => ({
   previewWrap: { alignSelf: 'center', borderRadius: 22, overflow: 'hidden' },
   preview: {
-    width: 170,
-    height: 170,
+    width: PREVIEW_SIZE,
+    height: PREVIEW_SIZE,
+    overflow: 'hidden',
     padding: paddings.md,
     justifyContent: 'space-between',
     borderRadius: 22,
@@ -260,12 +413,13 @@ const useStyles = makeStyles((colors) => ({
     borderWidth: 1,
     borderColor: colors.brand.goldSoft,
   },
+  trend: { position: 'absolute', left: 0, right: 0, bottom: 0, height: PREVIEW_TREND_HEIGHT },
   previewHeader: { flexDirection: 'row', alignItems: 'flex-start', gap: 6 },
   flex: { flex: 1 },
   previewTitle: { fontWeight: '700', letterSpacing: 0.5 },
   previewSubtitle: { fontSize: 11 },
   previewPrice: { fontVariant: ['tabular-nums'] },
-  previewFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', marginTop: 6 },
+  previewFooter: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 6, marginTop: 6 },
   changePill: { paddingHorizontal: 7, paddingVertical: 2, borderRadius: radii.pill },
   changeText: { fontSize: 11, fontWeight: '700', fontVariant: ['tabular-nums'] },
   bold: { fontWeight: '700' },
@@ -299,7 +453,6 @@ const useStyles = makeStyles((colors) => ({
   pressed: { opacity: 0.85 },
   rowIcon: { width: ROW_ICON_WIDTH, alignItems: 'center' },
   rowLabel: { flex: 1 },
-  rowPrice: { fontVariant: ['tabular-nums'] },
   radio: {
     width: 20,
     height: 20,
@@ -312,4 +465,25 @@ const useStyles = makeStyles((colors) => ({
   radioOn: { borderColor: colors.brand.goldDeep },
   radioDot: { width: 10, height: 10, borderRadius: 5, backgroundColor: colors.brand.goldDeep },
   steps: { gap: 6, padding: paddings.card },
+  toggleRow: { flexDirection: 'row', alignItems: 'center', gap: paddings.sm, padding: paddings.card },
+  vaultTitle: { color: colors.brand.goldDeep },
+  upSoft: { backgroundColor: colors.semantic.upSoft },
+  downSoft: { backgroundColor: colors.semantic.downSoft },
+  dialBadge: {
+    width: 30,
+    height: 30,
+    borderRadius: 15,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#F6E9C8',
+  },
+  dial: {
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    backgroundColor: '#C9962B',
+  },
+  dialDot: { width: 5, height: 5, borderRadius: 3, backgroundColor: '#14181F' },
 }));

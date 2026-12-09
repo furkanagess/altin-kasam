@@ -61,6 +61,10 @@ export class SubscriptionRepository {
     return this.datasource.refresh();
   }
 
+  premiumEndsAt(): Promise<number | null> {
+    return this.datasource.premiumEndsAt();
+  }
+
   simulatePremium(premium: boolean) {
     if (this.canSimulate) (this.datasource as PreviewPurchasesDatasource).simulate(premium);
   }

@@ -2,7 +2,7 @@
   "expo": {
     "name": "Altin Kasam",
     "slug": "altin-kasam",
-    "version": "1.0.3",
+    "version": "1.0.6",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "altinkasam",
@@ -28,7 +28,7 @@
         "monochromeImage": "./assets/images/android-icon-monochrome.png"
       },
       "package": "com.furkanages.altinkasam",
-      "versionCode": 6,
+      "versionCode": 9,
       "predictiveBackGestureEnabled": false,
       "intentFilters": [
         {
@@ -111,7 +111,9 @@
         {
           "color": "#B8893B",
           "enableRemoteNotifications": true,
+          "defaultChannel": "reminders-yukselis",
           "sounds": [
+            "./assets/sounds/yukselis.wav",
             "./assets/sounds/coin_chlinc.wav"
           ]
         }
@@ -138,6 +140,7 @@
                   "systemSmall",
                   "systemMedium"
                 ],
+                "contentMarginsDisabled": true,
                 "initialLayout": "src/homeWidgets/PriceWidget.ios.tsx"
               },
               "android": {
@@ -146,6 +149,26 @@
                 "minWidth": 110,
                 "minHeight": 110,
                 "initialLayout": "src/homeWidgets/PriceWidget.android.tsx"
+              }
+            },
+            {
+              "name": "VaultWidget",
+              "displayName": "Kasam",
+              "description": "Kasanın toplam değeri, bugünkü değişimi ve kâr/zararı",
+              "ios": {
+                "supportedFamilies": [
+                  "systemSmall",
+                  "systemMedium"
+                ],
+                "contentMarginsDisabled": true,
+                "initialLayout": "src/homeWidgets/VaultWidget.ios.tsx"
+              },
+              "android": {
+                "targetCellWidth": 2,
+                "targetCellHeight": 2,
+                "minWidth": 110,
+                "minHeight": 110,
+                "initialLayout": "src/homeWidgets/VaultWidget.android.tsx"
               }
             }
           ]

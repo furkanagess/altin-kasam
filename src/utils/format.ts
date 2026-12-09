@@ -54,6 +54,18 @@ export function formatMoney(value: number, currency: Currency): string {
   return moneyFormatter(currency).format(value);
 }
 
+const wholeMoneyFormatters = new Map<Currency, Intl.NumberFormat>();
+
+/** Kuruşsuz tutar ("₺412.320"); widget gibi dar alanlar için. */
+export function formatMoneyWhole(value: number, currency: Currency): string {
+  let formatter = wholeMoneyFormatters.get(currency);
+  if (!formatter) {
+    formatter = new Intl.NumberFormat('tr-TR', { style: 'currency', currency, maximumFractionDigits: 0 });
+    wholeMoneyFormatters.set(currency, formatter);
+  }
+  return formatter.format(value);
+}
+
 export function formatSignedMoney(value: number, currency: Currency): string {
   return `${value > 0 ? '+' : ''}${moneyFormatter(currency).format(value)}`;
 }
@@ -170,4 +182,29 @@ const clockFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minut
 /** Fiyatın geliş saati: "16:45:22". */
 export function formatClockTime(timestamp: number): string {
   return formatDateSafe(clockFormatter, timestamp);
+}
+
+const shortDayFormatter = new Intl.DateTimeFormat('tr-TR', { day: 'numeric', month: 'short' });
+const shortClockFormatter = new Intl.DateTimeFormat('tr-TR', { hour: '2-digit', minute: '2-digit', hour12: false });
+
+/** Fiyatın son güncellendiği an: bugünse "16:45:22", değilse "6 Ara 23:59". */
+export function formatPriceUpdateTime(timestamp: number, now = Date.now()): string {
+  const date = new Date(timestamp);
+  if (!Number.isFinite(date.getTime())) return EMPTY_DATE;
+  if (date.toDateString() === new Date(now).toDateString()) return formatClockTime(timestamp);
+  return `${formatDateSafe(shortDayFormatter, date)} ${formatDateSafe(shortClockFormatter, date)}`;
+}
+
+/** Video süresi: "45 sn", "1 dk 12 sn". */
+export function formatVideoDuration(seconds: number): string {
+  const s = Math.max(0, Math.round(seconds));
+  if (s < 60) return `${s} sn`;
+  const rest = s % 60;
+  return rest ? `${Math.floor(s / 60)} dk ${rest} sn` : `${Math.floor(s / 60)} dk`;
+}
+
+/** Videodaki an: "0:04", "1:12". */
+export function formatVideoTimestamp(seconds: number): string {
+  const s = Math.max(0, Math.floor(seconds));
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
 }

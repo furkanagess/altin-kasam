@@ -1,6 +1,6 @@
 import { makeStyles, radii, useTheme } from '@/src/core/theme';
 import type { ReelSummary } from '@/src/domain/models';
-import { formatRelativeTr } from '@/src/utils/format';
+import { formatRelativeTr, formatVideoDuration, formatVideoTimestamp } from '@/src/utils/format';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import React from 'react';
 import { Image, Pressable, View } from 'react-native';
@@ -12,6 +12,9 @@ export const ALTIN_KASAM_INSTAGRAM_URL = 'https://www.instagram.com/altinkasam_/
 export const REEL_TILE_RATIO = 1.4;
 /** Çerçeve kalınlığı + iç boşluk, her iki yanda. */
 const FRAME_INSET = 3;
+/** Süre rozeti kapak görselinin üstünde; temadan bağımsız koyu zemin, beyaz yazı. */
+const DURATION_BG = 'rgba(20, 24, 31, 0.72)';
+const DURATION_FG = '#FFFFFF';
 
 type Props = {
   reel: ReelSummary;
@@ -34,7 +37,7 @@ export function ReelTile({ reel, seen, onPress, width }: Props) {
       onPress={onPress}
       style={({ pressed }) => [styles.tile, width != null && { width }, pressed && styles.pressed]}
       accessibilityRole="button"
-      accessibilityLabel={`${reel.title}${seen ? '' : ', yeni'}`}
+      accessibilityLabel={`${reel.title}${seen ? '' : ', yeni'}${reel.durationSec ? `, ${formatVideoDuration(reel.durationSec)}` : ''}`}
       accessibilityHint="Reels özetini açar"
     >
       <View style={[styles.frame, seen ? styles.frameSeen : styles.frameNew]}>
@@ -61,8 +64,33 @@ export function ReelTile({ reel, seen, onPress, width }: Props) {
         <AppText variant="caption" tone={seen ? 'tertiary' : 'secondary'} numberOfLines={1} style={styles.flex}>
           {formatRelativeTr(reel.publishedAt)}
         </AppText>
+        {/* Sabit genişlikli dar şeritte tarih kesilmesin diye süre yalnızca ızgarada. */}
+        {reel.durationSec && width == null ? (
+          <AppText variant="caption" tone="tertiary" style={styles.durationMeta}>
+            {formatVideoTimestamp(reel.durationSec)}
+          </AppText>
+        ) : null}
       </View>
+
     </Pressable>
+  );
+}
+
+/**
+ * Tam 9:16 kapağın sağ üst köşesinde video süresi ("0:45"); alt köşelerde kapağın kendi düğmeleri var.
+ * Izgaradaki kırpılmış kapakta köşe boş kalmadığından orada süre tarih satırında yazılır.
+ */
+export function ReelDurationBadge({ seconds }: { seconds: number }) {
+  const styles = useStyles();
+  return (
+    <View style={styles.duration} pointerEvents="none">
+      <Svg width={7} height={7} viewBox="0 0 24 24">
+        <Path d="M6 3.5v17l15-8.5z" fill={DURATION_FG} />
+      </Svg>
+      <AppText variant="caption" style={styles.durationText}>
+        {formatVideoTimestamp(seconds)}
+      </AppText>
+    </View>
   );
 }
 
@@ -116,6 +144,20 @@ const useStyles = makeStyles((colors) => ({
   },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 2 },
   dot: { width: 6, height: 6, borderRadius: 3, backgroundColor: colors.brand.gold },
+  durationMeta: { fontVariant: ['tabular-nums'] },
+  duration: {
+    position: 'absolute',
+    right: 5,
+    top: 5,
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 3,
+    paddingHorizontal: 5,
+    paddingVertical: 1,
+    borderRadius: radii.pill,
+    backgroundColor: DURATION_BG,
+  },
+  durationText: { color: DURATION_FG, fontSize: 10, lineHeight: 14, fontWeight: '700' },
   flex: { flex: 1 },
   skeleton: { borderRadius: radii.md + FRAME_INSET, backgroundColor: colors.surface.muted },
   skeletonLine: { height: 10, width: '60%', borderRadius: 5, backgroundColor: colors.surface.muted },

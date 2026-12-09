@@ -1,4 +1,4 @@
-import { TOUR_STEPS } from '@/src/core/constants/tour';
+import { TOUR_ENABLED, TOUR_STEPS } from '@/src/core/constants/tour';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import { tourRepository, type TourStatus } from '@/src/data/repositories/tourRepository';
 import { useGoal } from '@/src/viewmodels/goal/GoalProvider';
@@ -61,6 +61,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   }, []);
 
   const start = useCallback(() => {
+    if (!TOUR_ENABLED) return;
     setStepIndex(0);
     setActive(true);
     analyticsDatasource.track({ name: 'tour_started' });
@@ -76,7 +77,7 @@ export function TourProvider({ children }: { children: React.ReactNode }) {
   // Tur telefon düzenini (alt sekmeler, yüzen buton) gösterir; geniş web ekranında başlamaz.
   const wideWeb = useBreakpoint() !== 'compact';
   useEffect(() => {
-    if (wideWeb || !loaded || !statusLoaded || !onboardingDone || status !== 'pending' || active || !homeOpen) return;
+    if (!TOUR_ENABLED || wideWeb || !loaded || !statusLoaded || !onboardingDone || status !== 'pending' || active || !homeOpen) return;
     const timer = setTimeout(start, AUTO_START_DELAY_MS);
     return () => clearTimeout(timer);
   }, [wideWeb, loaded, statusLoaded, onboardingDone, status, active, homeOpen, start]);

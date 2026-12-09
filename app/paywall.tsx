@@ -1,11 +1,7 @@
 import { useWindowSize } from '@/src/core/hooks/useWindowSize';
 import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
 import { STORE_LINKS } from '@/src/core/constants/stores';
-import {
-  LEGAL_LINKS,
-  PAYWALL_REASON_TEXT,
-  type PaywallReason,
-} from '@/src/core/constants/premium';
+import { LEGAL_LINKS } from '@/src/core/constants/premium';
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { analyticsDatasource } from '@/src/data/datasources/analyticsDatasource';
 import { feedbackDatasource } from '@/src/data/datasources/feedbackDatasource';
@@ -14,7 +10,7 @@ import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvi
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
-import { PaywallFeatureMarquee } from '@/src/widgets/organisms/PaywallFeatureMarquee';
+import { PaywallFeatureList } from '@/src/widgets/organisms/PaywallFeatureList';
 import { PaywallHero } from '@/src/widgets/organisms/PaywallHero';
 import { Stack, router, useLocalSearchParams } from 'expo-router';
 import React, { useEffect, useRef, useState } from 'react';
@@ -63,10 +59,6 @@ function annualSavingsPercent(packages: SubscriptionPackage[]): number | null {
   if (!monthly || !annual || monthly.price <= 0) return null;
   const savings = Math.round((1 - annual.price / (monthly.price * 12)) * 100);
   return savings > 0 ? savings : null;
-}
-
-function isPaywallReason(value: string | undefined): value is PaywallReason {
-  return value !== undefined && value in PAYWALL_REASON_TEXT;
 }
 
 /** Yıllık paketin aylık karşılığı; mağaza fiyat metnindeki sayı aynı biçimle değiştirilir (para birimi korunur). */
@@ -207,8 +199,6 @@ export default function PaywallScreen() {
   const { width, height } = useWindowSize();
   const { demo, reason } = useLocalSearchParams<{ demo?: string; reason?: string }>();
   const isDemo = demo === '1';
-  // Paywall hangi sebeple açıldıysa ilk satır onu söyler (ör. alarm sınırı, alarm çaldı).
-  const reasonText = isPaywallReason(reason) ? PAYWALL_REASON_TEXT[reason] : null;
   const {
     isPremium,
     configured,
@@ -253,7 +243,8 @@ export default function PaywallScreen() {
   const canBuy = configured || isDemo;
 
   const contentWidth = Math.min(width, 520) - paddings.screen * 2;
-  const heroHeight = Math.round(Math.max(120, Math.min(height * 0.19, 180)));
+  // Öne çıkan özellikler ve "+ X özellik daha" bağlantısı standart telefonda kaydırmadan görünsün diye görsel kısa tutulur.
+  const heroHeight = Math.round(Math.max(110, Math.min(height * 0.15, 170)));
 
   const demoNotice = (action: string) => {
     feedbackDatasource.success();
@@ -355,16 +346,13 @@ export default function PaywallScreen() {
           <PaywallHero width={contentWidth} height={heroHeight} />
         </Animated.View>
 
-        <Animated.View entering={FadeInDown.delay(120).duration(450)}>
-          {reasonText ? (
-            <AppText tone="secondary" style={[styles.center, styles.reason]}>
-              {reasonText}
-            </AppText>
-          ) : null}
-        </Animated.View>
-
         <Animated.View entering={FadeInDown.delay(220).duration(450)} style={styles.features}>
-          <PaywallFeatureMarquee />
+          <PaywallFeatureList
+            onShowAll={() => {
+              if (busy) return;
+              router.push({ pathname: '/premium-benefits', params: { from: 'paywall' } });
+            }}
+          />
         </Animated.View>
 
       </ScrollView>
@@ -488,7 +476,6 @@ export default function PaywallScreen() {
 
 const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.surface.canvas },
-  reason: { marginTop: paddings.xs },
   topBar: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -529,7 +516,7 @@ const useStyles = makeStyles((colors) => ({
   },
   center: { textAlign: 'center' },
   proWord: { color: colors.brand.gold },
-  features: { marginTop: paddings.xs },
+  features: {},
 
 
   loader: { paddingVertical: paddings.md },

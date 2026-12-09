@@ -29,7 +29,7 @@ export type PaywallReason =
   | 'goalMilestone'
   | 'vaultShared'
   | 'bigMove'
-  | 'timeframe' | 'currency' | 'insight' | 'widget' | 'alarm' | 'calendar' | 'weekly' | 'export' | 'shareImage';
+  | 'timeframe' | 'currency' | 'insight' | 'widget' | 'alarm' | 'calendar' | 'weekly' | 'export' | 'shareImage' | 'zakat';
 
 export const PAYWALL_REASON_TEXT: Record<PaywallReason, string> = {
   welcome: 'Hoş geldin! Pro ile alarm sınırı kalkar; güncel haftalık analiz, ekonomik takvim hatırlatmaları ve daha fazlası açılır. İstersen şimdilik ücretsiz devam edebilirsin.',
@@ -44,13 +44,14 @@ export const PAYWALL_REASON_TEXT: Record<PaywallReason, string> = {
   insight: 'Topluluk beklentisi (yükseliş/düşüş yönü) ve haber özeti Pro’ya dahildir.',
   widget: 'Gram altın widget’ı ücretsiz. Widget’ta istediğin altın türünü ya da gümüşü göstermek ve orta boy widget Pro’ya dahildir.',
   alarm: `Ücretsiz planda ${FREE_ALARM_LIMIT} fiyat alarmı kurabilirsin. Pro ile her altın türü ve gümüş için istediğin kadar alarm kur; hedef fiyata gelince haber verelim.`,
-  weekly: 'Bu haftanın analizi, seviyelere tek dokunuşla alarm, seviyelerin canlı takibi ve yeni analiz bildirimi Pro’ya dahildir. Önceki haftaları ücretsiz okuyabilirsin.',
+  weekly: 'Bu haftanın analizi, tüm haftaların detaylı açıklamaları, seviyelere tek dokunuşla alarm, seviyelerin canlı takibi ve yeni analiz bildirimi Pro’ya dahildir.',
   export: `Kasanı CSV olarak dışa aktarmak Pro’ya dahildir; ücretsiz planda ${FREE_EXPORT_USES} kez deneyebilirsin.`,
   shareImage: 'Paylaşım görselinde kasa değerini ve kâr/zarar tutarını göstermek Pro’ya dahildir. Yüzdeli görseli ücretsiz paylaşabilirsin.',
+  zakat: 'Zekât hesabı ücretsiz. Zekât gününden önce hatırlatma ve verdiğin zekâtların yıllık kaydı Pro’ya dahildir.',
   calendar: 'Yaklaşan Fed, TCMB ve enflasyon açıklamaları, hatırlatmalar ve açıklanan kararların analizli raporları Pro’ya dahildir.',
 };
 
-export type PremiumFeatureId = 'insight' | 'calendar' | 'widget' | 'currencies' | 'alarms' | 'weekly' | 'vaultExport';
+export type PremiumFeatureId = 'insight' | 'calendar' | 'widget' | 'currencies' | 'alarms' | 'weekly' | 'vaultExport' | 'zakat';
 
 /** Yalnızca uygulamada gerçekten bulunan özellikler listelenir (mağaza kuralı). */
 export const PREMIUM_FEATURES: readonly {
@@ -93,7 +94,7 @@ export const PREMIUM_FEATURES: readonly {
     pitch: 'Altın ve gümüşün haftalık yol haritası',
     short: 'Güncel haftalık analiz',
     title: 'Güncel haftalık analizler',
-    detail: 'Bu haftanın analizi, seviyelere tek dokunuşla alarm, canlı seviye takibi ve yeni analiz bildirimi; önceki haftalar herkese açık',
+    detail: 'Bu haftanın analizi, tüm haftaların detaylı açıklamaları, seviyelere tek dokunuşla alarm, canlı seviye takibi ve yeni analiz bildirimi',
   },
   {
     id: 'vaultExport',
@@ -119,7 +120,22 @@ export const PREMIUM_FEATURES: readonly {
     headline: 'Sınırsız fiyat alarmı',
     pitch: 'Hedef fiyata gelince bildirim al',
   },
+  {
+    id: 'zakat',
+    title: 'Zekât hatırlatma ve kaydı',
+    short: 'Zekât takibi',
+    detail: 'Hicri yıla göre zekât günü hatırlatması ve verilen zekâtların yıllık kaydı. Zekât hesabı ücretsiz',
+    headline: 'Zekât gününü kaçırma',
+    pitch: 'Hicri yıl hatırlatması ve ödeme kaydı',
+  },
 ];
+
+/**
+ * Paywall'da öne çıkan özellikler, sırasıyla. Satın almayı en çok tetikleyenler: alarm sınırı en sık
+ * çarpılan kısıt; haftalık analiz ve ekonomik takvim her hafta geri getiren içerik; günlük piyasa yönü
+ * her gün açılan özet. Geri kalanlar "+ X özellik daha" ile tüm özellikler ekranında anlatılır.
+ */
+export const PAYWALL_FEATURED_IDS: readonly PremiumFeatureId[] = ['alarms', 'weekly', 'calendar', 'insight'];
 
 /** Pro özelliklerinin 24×24 çizgi ikonları (SVG path); paywall ve avantajlar ekranı ortak kullanır. */
 export const PREMIUM_FEATURE_ICONS: Record<PremiumFeatureId, string> = {
@@ -130,6 +146,7 @@ export const PREMIUM_FEATURE_ICONS: Record<PremiumFeatureId, string> = {
   widget: 'M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z',
   currencies:
     'M12 3v18M16.5 7.5c0-1.7-2-3-4.5-3s-4.5 1.3-4.5 3 2 2.6 4.5 3 4.5 1.3 4.5 3-2 3-4.5 3-4.5-1.3-4.5-3',
+  zakat: 'M12 3l7 4v5c0 4.5-3 7.5-7 9-4-1.5-7-4.5-7-9V7zM9 12l2 2 4-4',
   alarms: 'M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a1.94 1.94 0 0 0 3.4 0',
 };
 

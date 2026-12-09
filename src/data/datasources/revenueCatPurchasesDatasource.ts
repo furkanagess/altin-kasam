@@ -1,3 +1,5 @@
+import { Platform } from 'react-native';
+
 import { PREMIUM_ENTITLEMENT, PREMIUM_OFFERING } from '@/src/core/constants/premium';
 import type { IPurchasesDatasource } from '@/src/data/datasources/purchasesDatasource';
 import type { SubscriptionPackage, SubscriptionPeriod } from '@/src/domain/models';
@@ -31,12 +33,36 @@ const TRIAL_UNITS: Record<string, string> = {
  * entitlement'a bağlanmamışsa bile aktif bir abonelik Pro sayılır (App Review'da satın alma sonrası
  * Pro'nun açılmaması bu yüzden reddedilmişti).
  */
-function hasPremium(info: CustomerInfo): boolean {
+function hasPremium(info: CustomerInfo, now = Date.now()): boolean {
   return (
-    info.entitlements.active[PREMIUM_ENTITLEMENT] !== undefined ||
-    Object.keys(info.entitlements.active).length > 0 ||
-    info.activeSubscriptions.length > 0
+    liveEntitlements(info, now).length > 0 ||
+    info.activeSubscriptions.some((id) => !id.startsWith('rc_promo') || isLive(info.allExpirationDates[id], now))
   );
+}
+
+function isLive(expiration: string | null | undefined, now: number): boolean {
+  if (!expiration) return true;
+  const ms = Date.parse(expiration);
+  return !Number.isFinite(ms) || ms > now;
+}
+
+/**
+ * SDK "aktif" kararını son sunucu yanıtının saatine göre verir ve 3 güne kadar bu saati kullanır;
+ * çevrimdışı ya da önbellek tazelenmeden kalan kullanıcıda süresi dolan hediye Pro'su günlerce açık
+ * kalırdı. Yenilenmeyecek (hediye kodu, iptal edilmiş abonelik) haklar cihaz saatiyle de kesilir;
+ * yenilenen aboneliklere dokunulmaz (çevrimdışı yenilemede Pro düşmesin).
+ */
+function liveEntitlements(info: CustomerInfo, now: number) {
+  return Object.values(info.entitlements.active).filter((e) => e.willRenew || isLive(e.expirationDate, now));
+}
+
+/** Pro yalnızca yenilenmeyecek haklardan geliyorsa en geç bitişleri; yenilenen ya da süresiz varsa null. */
+function fixedPremiumEnd(info: CustomerInfo, now = Date.now()): number | null {
+  const live = liveEntitlements(info, now);
+  if (!live.length || live.some((e) => e.willRenew || !e.expirationDate)) return null;
+  if (info.activeSubscriptions.some((id) => !id.startsWith('rc_promo'))) return null;
+  const ends = live.map((e) => Date.parse(e.expirationDate as string)).filter(Number.isFinite);
+  return ends.length ? Math.max(...ends) : null;
 }
 
 const ACTIVATION_RETRIES = 3;
@@ -101,6 +127,11 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
 
   constructor(apiKey: string) {
     Purchases.configure({ apiKey });
+    // Apple Ads atfı: kurulumu getiren kampanya, reklam grubu ve kelime RevenueCat'te aboneye
+    // bağlanır (AdServices; ATT izni gerekmez). Yalnızca iOS; hata satın almayı etkilemez.
+    if (Platform.OS === 'ios') {
+      Purchases.enableAdServicesAttributionTokenCollection().catch(() => undefined);
+    }
   }
 
   async isPremium(): Promise<boolean> {
@@ -181,6 +212,10 @@ export class RevenueCatPurchasesDatasource implements IPurchasesDatasource {
   async refresh(): Promise<boolean> {
     await Purchases.invalidateCustomerInfoCache();
     return hasPremium(await Purchases.getCustomerInfo());
+  }
+
+  async premiumEndsAt(): Promise<number | null> {
+    return fixedPremiumEnd(await Purchases.getCustomerInfo());
   }
 }
 

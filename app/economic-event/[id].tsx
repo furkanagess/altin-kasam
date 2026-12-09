@@ -17,6 +17,7 @@ import { AppText } from '@/src/widgets/atoms/AppText';
 import { Badge } from '@/src/widgets/atoms/Badge';
 import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { FlagIcon } from '@/src/widgets/atoms/FlagIcon';
+import { EventGuideButton } from '@/src/widgets/molecules/EventGuideButton';
 import { MetalIcon } from '@/src/widgets/atoms/MetalIcon';
 import { MetalSymbol } from '@/src/domain/enums';
 import { Screen } from '@/src/widgets/atoms/Screen';
@@ -127,6 +128,7 @@ export default function EconomicEventReportScreen() {
       ) : (
         <AppText tone="tertiary">Sonuç kaynakta henüz yayımlanmadı.</AppText>
       )}
+      <EventGuideButton event={event} />
     </View>
   ) : null;
 

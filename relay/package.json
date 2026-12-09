@@ -1,0 +1,18 @@
+{
+  "name": "altin-kasam-price-relay",
+  "private": true,
+  "description": "Hasfiyat WebSocket akışını tek bağlantıyla alıp uygulamalara dağıtan aracı sunucu.",
+  "type": "module",
+  "main": "src/server.mjs",
+  "engines": {
+    "node": ">=22"
+  },
+  "scripts": {
+    "start": "node src/server.mjs",
+    "dev": "node --env-file=../.env.local src/server.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "dependencies": {
+    "ws": "^8.18.0"
+  }
+}

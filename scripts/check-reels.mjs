@@ -14,6 +14,8 @@
  *   "reelUrl": "https://www.instagram.com/reel/XXXXXXXX/",
  *   "cover": "reels/2026-11-27-gram-altin.jpg"
  * }
+ * Video alanları (category, takeaway, chapters, durationSec, sources, discussion) elle yazılmaz:
+ * `npm run reels:sync` altinkasam-videos klasöründen doldurur.
  * Kapak: 9:16 görseli 360 px genişliğe küçültüp firebase/public/reels/ altına koy, ör.
  *   sips -s format jpeg -s formatOptions 72 --resampleWidth 360 kapak.png --out firebase/public/reels/<id>.jpg
  */
@@ -66,6 +68,17 @@ data.forEach((r, i) => {
     }
   } else warnings.push(`${where}: "cover" yok; şeritte başlıklı yer tutucu görünür`);
   if (r.reelUrl === undefined) warnings.push(`${where}: "reelUrl" yok; kart profile götürür`);
+  // Video alanları (npm run reels:sync); bozuksa uygulama yalnızca o alanı gizler.
+  for (const key of ['category', 'takeaway', 'sources', 'discussion']) {
+    if (r[key] !== undefined && !isText(r[key])) errors.push(`${where}: "${key}" boş olmamalı`);
+  }
+  if (r.chapters !== undefined && (!Array.isArray(r.chapters) || r.chapters.some((c) => !c || !isText(c.text)))) {
+    errors.push(`${where}: "chapters" [{ "at": 4.6, "text": "..." }] biçiminde olmalı`);
+  }
+  if (r.durationSec !== undefined && !(typeof r.durationSec === 'number' && r.durationSec > 0 && r.durationSec <= 180)) {
+    errors.push(`${where}: "durationSec" 1-180 arası saniye olmalı`);
+  }
+  if (r.takeaway === undefined) warnings.push(`${where}: "takeaway" yok; "Kısaca" kartı çıkmaz (npm run reels:sync)`);
 });
 
 for (const w of warnings) console.warn(`! ${w}`);

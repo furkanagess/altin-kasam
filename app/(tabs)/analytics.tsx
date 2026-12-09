@@ -16,15 +16,14 @@ import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { TourTarget } from '@/src/widgets/atoms/TourTarget';
 import { InfoButton } from '@/src/widgets/molecules/InfoButton';
-import { ReportBadge } from '@/src/widgets/molecules/ReportBadge';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
 import { ScrollRow } from '@/src/widgets/molecules/ScrollRow';
-import { ProMark } from '@/src/widgets/atoms/ProMark';
-import { EconomicCalendarList } from '@/src/widgets/organisms/EconomicCalendarList';
 import { InfoSheet } from '@/src/widgets/organisms/InfoSheet';
 import { MarketTicker } from '@/src/widgets/organisms/MarketTicker';
 import { WeeklyAnalysisCard } from '@/src/widgets/organisms/WeeklyAnalysisCard';
 import { ReelsSection } from '@/src/widgets/organisms/ReelsSection';
+import { NextEconomicEventCard } from '@/src/widgets/molecules/NextEconomicEventCard';
+import { RecentEconomicEventCard } from '@/src/widgets/molecules/RecentEconomicEventCard';
 import { useReelSummaries } from '@/src/viewmodels/community/useReelSummaries';
 import { router } from 'expo-router';
 import React, { useCallback, useState } from 'react';
@@ -48,7 +47,6 @@ export default function AnalyticsScreen() {
   const ticker = useMarketTicker();
   const calendar = useEconomicCalendar();
   const { isPremium, openPaywall } = useSubscription();
-  const reportBadge = useCallback((event: EconomicEvent) => (event.result ? <ReportBadge /> : null), []);
   const openReport = useCallback(
     (event: EconomicEvent) => router.push({ pathname: '/economic-event/[id]', params: { id: event.id } }),
     [],
@@ -61,9 +59,10 @@ export default function AnalyticsScreen() {
   // Geniş ekranda içerik sol menüye dayalı, sağda reklam alanı.
   const showAd = useAdColumn();
 
+  const nextEvent = calendar.events[0];
   const calendarBlock = (
     <>
-      <TourTarget id="analysis-calendar" style={styles.tourBlock}>
+      <TourTarget id="analysis-calendar" style={styles.calendarBlock}>
       <SectionHeader
         title="Ekonomik takvim"
         right={<InfoButton label="Ekonomik takvim nedir?" onPress={() => setInfo('economicCalendar')} />}
@@ -72,27 +71,34 @@ export default function AnalyticsScreen() {
         <ActivityIndicator color={colors.brand.gold} />
       ) : calendar.events.length || calendar.recent.length ? (
         <>
+          {/* Sıradaki açıklama: kalan süre ve tek dokunuşla hatırlatma (Pro). */}
+          {nextEvent ? (
+            <NextEconomicEventCard
+              event={nextEvent}
+              reminded={calendar.reminders.has(nextEvent.id)}
+              locked={!isPremium}
+              onReminder={
+                calendar.remindersAvailable || !isPremium
+                  ? () => (isPremium ? void calendar.toggleReminder(nextEvent) : openPaywall('calendar'))
+                  : undefined
+              }
+            />
+          ) : null}
           {calendar.recent.length ? (
-            <>
-              <EconomicCalendarList
-                events={calendar.recent.slice(0, RECENT_PREVIEW_COUNT)}
-                reminders={calendar.reminders}
-                past
-                onOpen={openReport}
-                badgeFor={reportBadge}
-              />
-            </>
+            <View style={styles.recentBlock}>
+              {calendar.recent.slice(0, RECENT_PREVIEW_COUNT).map((event) => (
+                <RecentEconomicEventCard key={event.id} event={event} onOpen={openReport} locked={!isPremium} />
+              ))}
+            </View>
           ) : null}
           <Pressable
             onPress={() => router.push('/calendar')}
-            style={styles.calendarLink}
+            style={({ pressed }) => [styles.calendarLink, pressed && styles.pressed]}
             accessibilityRole="button"
             accessibilityLabel="Tüm ekonomik takvim"
           >
             <AppText variant="bodyStrong" tone="gold">
-              {calendar.recent.length > RECENT_PREVIEW_COUNT
-                ? `Tüm açıklananlar ve takvim (${calendar.recent.length - RECENT_PREVIEW_COUNT} açıklama daha) ›`
-                : `Tüm takvim ve olası etkiler (${calendar.events.length}) ›`}
+              {`Tüm takvim · ${calendar.events.length} yaklaşan açıklama ›`}
             </AppText>
           </Pressable>
         </>
@@ -118,13 +124,7 @@ export default function AnalyticsScreen() {
     <>
       {/* Yayımlanmış analiz yoksa bölüm hiç gösterilmez. */}
       <TourTarget id="analysis-weekly" style={styles.tourBlock}>
-      {loading || latest ? (
-        <SectionHeader
-          title="Haftalık analiz"
-          pro
-          right={<InfoButton label="Haftalık analiz nedir?" onPress={() => setInfo('weeklyAnalysis')} />}
-        />
-      ) : null}
+      {/* Bölüm başlığı yok: "HAFTALIK ANALİZ" görselin içinde yazıyor. */}
       {loading ? (
         <ActivityIndicator color={colors.brand.gold} />
       ) : latest ? (
@@ -136,12 +136,6 @@ export default function AnalyticsScreen() {
           />
           {past.length ? (
             <View style={styles.pastBlock}>
-              <View style={styles.pastHeader}>
-                <AppText variant="caption" tone="tertiary" style={styles.pastTitle}>
-                  {`ÖNCEKİ HAFTALAR · ${past.length}`}
-                </AppText>
-                {past.some((_, i) => isWeeklyAnalysisLocked(i + 1, isPremium)) ? <ProMark /> : null}
-              </View>
               <ScrollRow
                 style={styles.bleed}
                 contentContainerStyle={styles.pastRow}
@@ -237,12 +231,15 @@ const useStyles = makeStyles((colors) => ({
   root: { flex: 1, backgroundColor: colors.surface.canvas },
   link: { fontWeight: '600' },
   tourBlock: { gap: 16 },
-  // Önceki haftalar: ekran kenarına kadar kayan yatay kutular.
+  // Takvim: başlık, kartlar ve bağlantı arasında sıkı boşluk.
+  calendarBlock: { gap: paddings.xs },
+  // Önceki haftalar: başlıksız, görselin hemen altında ekran kenarına kadar kayan yatay kutular.
   pastBlock: { gap: paddings.xs },
-  pastHeader: { flexDirection: 'row', alignItems: 'center', gap: paddings.xs },
-  pastTitle: { letterSpacing: 0.6 },
   bleed: { marginHorizontal: -paddings.screen },
   pastRow: { gap: paddings.sm, paddingHorizontal: paddings.screen },
-  calendarLink: { alignSelf: 'center', paddingVertical: paddings.xs, marginTop: -paddings.xs },
+  // Çerçevesiz, ortalanmış bağlantı.
+  calendarLink: { alignSelf: 'center', paddingVertical: 2 },
+  recentBlock: { gap: paddings.xs },
+  pressed: { opacity: 0.75 },
   disclaimer: { fontSize: 10, fontStyle: 'italic', textAlign: 'center' },
 }));

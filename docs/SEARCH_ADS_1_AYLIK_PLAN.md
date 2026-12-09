@@ -1,13 +1,18 @@
 # Apple Search Ads: günlük 3 dolarla 1 aylık plan
 
 Bütçe: **günlük 3 USD × 30 gün = 90 USD**. Amaç bu bütçeyle uygulamayı büyütmek değil,
-**hangi anahtar kelime ve hangi mağaza sayfası kurulum ve ilk varlık ekleme getiriyor**
-sorusunu cevaplamak ve bir sonraki ay için kanıtlı bir yapı çıkarmaktır.
+**hangi anahtar kelime kurulum ve ilk varlık ekleme getiriyor** sorusunu cevaplamak ve bir
+sonraki ay için kanıtlı bir yapı çıkarmaktır.
 
 > Bu belgedeki tüm teklif, maliyet ve kurulum sayıları **varsayımdır**, ölçülmüş değildir.
 > Türkiye'de altın uygulaması kelimelerinin gerçek maliyeti ilk hafta görülür. Apple'ın
 > menüleri, minimum günlük bütçesi ve ürün adı ("Apple Ads") değişebilir; kampanyayı açarken
 > panelde doğrula. Garanti verilen bir sonuç yoktur.
+
+> **9 Aralık 2026 güncellemesi.** İlk sürüm 12+ kelime, keşif grubu ve iki Özel Ürün Sayfası
+> testi içeriyordu. 3 USD/gün ile bu yapı 30 günde karar verecek kadar veri toplayamaz: günde
+> ~5 dokunma 12+ kelimeye bölününce kelime başına 20 dokunma ~40 gün sürer. Plan **5 tam
+> eşleşme kelimesi, tek reklam grubu ve tek mağaza sayfası** olarak sadeleştirildi.
 
 ## 1. Gerçekçi beklenti
 
@@ -20,70 +25,116 @@ planlama içindir:
 | Orta | 1,0 USD | ~90 |
 | Kötü | 2,0 USD | ~45 |
 
-Bu sayılarla ücretli aboneye dönüşüm istatistiksel olarak anlamlı olmaz. Bu yüzden başarı ölçüsü
-**ilk varlığı ekleyen kullanıcı** ve **kurulum başı maliyet**tir; abone sayısı yalnızca
-gözlem olarak izlenir. Ay sonunda tek bir işe yarayan kelime ve sayfa bulmak başarıdır.
+Bütçenin kelimeler arasında nasıl dağılacağı (varsayım: dokunma başı ~0,60 USD):
+
+| | Değer |
+| --- | --- |
+| Günlük dokunma | ~5 |
+| Kelime sayısı | 5 |
+| Kelime başına günlük dokunma | ~1 |
+| Kelime başına 30 günde dokunma | ~25-30 |
+
+Bu sayıyla her kelime için ay içinde bir "devam / durdur" kararı verilebilir. Kelime sayısı
+artarsa bu hesap bozulur; **ay içinde 5'i geçme**.
+
+Ücretli aboneye dönüşüm bu hacimde istatistiksel olarak anlamlı olmaz. Başarı ölçüsü **kurulum
+başı maliyet** ve **ilk varlığı ekleyen kullanıcı**dır; abone sayısı yalnızca gözlem olarak
+izlenir. Ay sonunda tek bir işe yarayan kelime bulmak başarıdır.
 
 ## 2. Başlamadan önce (0. gün; bunlar yoksa reklamı açma)
 
-| # | Hazırlık | Neden |
+| # | Hazırlık | Durum (9 Aralık) | Neden |
+| --- | --- | --- | --- |
+| 1 | Uygulama App Store'da yayında ve ilk açılış akışı çalışıyor | Yayında | Reklam kurulumu mağaza sayfasına götürür |
+| 2 | "İlk varlığı ekledi" olayı ölçülüyor | Var: `first_holding_added` (Firebase + PostHog) | Reklamla gelenlerin ürünü kullanıp kullanmadığını gösterir |
+| 3 | Apple Ads atıfı açık | Var: RevenueCat `enableAdServicesAttributionTokenCollection` | Hangi kelimenin abone getirdiği görünür |
+| 4 | Kelime ile uygulama içi olayın bağlantısı | **Yok**, bkz. bölüm 2.1 | Kelime başına ilk varlık maliyeti bunsuz hesaplanamaz |
+| 5 | Organik sıralama kontrolü | Yapılacak, bkz. bölüm 2.2 | Zaten organik gelen kurulumu parayla almamak için |
+| 6 | Mağaza başlığı, alt başlık, anahtar kelime alanı ve ilk 3 ekran görüntüsü güncel | `APP_STORE_METINLERI.md` | Reklamla gelen kullanıcı sayfada karar verir |
+| 7 | Apple Ads hesabı, ödeme yöntemi, ülke: Türkiye; cihaz: yalnızca iPhone | Yapılacak | Kampanya başlatmak için |
+
+### 2.1 Ölçüm boşluğu: kelime → ilk varlık
+
+Bugünkü kurulumda:
+
+- **Apple Ads paneli** kelime başına dokunma, kurulum ve CPI'ı gösterir.
+- **RevenueCat** atıfı yalnızca satın alma tarafında kelimeyi gösterir.
+- **`first_holding_added`** Firebase ve PostHog'a gider ama kullanıcının hangi kelimeden geldiği
+  bilgisini taşımaz.
+
+Yani "kelime başına ilk varlık maliyeti" **şu an hesaplanamaz**. İki yol:
+
+| Yol | Ne verir | İş |
 | --- | --- | --- |
-| 1 | Uygulama App Store'da yayında ve ilk açılış akışı çalışıyor | Reklam kurulumu mağaza sayfasına götürür |
-| 2 | Kurulum ve "ilk varlığı ekledi" olayları ölçülüyor | Bunsuz hangi kelimenin işe yaradığı bilinmez (bkz. `docs/REKLAM_VE_BUYUME.md`, bölüm 8) |
-| 3 | Mağaza başlığı, alt başlık ve anahtar kelime alanı güncel | Reklamla gelen kullanıcı sayfada karar verir |
-| 4 | İlk 3 ekran görüntüsü: canlı fiyat, kasa getirisi, alarm; yeni kasa ikonu | Dönüşümü belirler |
-| 5 | Apple Ads hesabı, ödeme yöntemi ve ülke ayarı (Türkiye) açık | Kampanya başlatmak için |
-| 6 | Hedef: yalnızca iPhone, Türkiye, Türkçe | Bütçeyi dağıtmamak için |
-| 7 | Gizlilik politikası ve uygulama puanı isteme akışı hazır | Mağaza güveni |
+| a. Toplam oran (varsayılan) | Tüm reklam dönemi için "Apple Ads kurulumu / o dönemde `first_holding_added`" oranı; kelime bazında değil | İş yok; kararlar kelime başına CPI ile verilir |
+| b. Kelimeyi analitiğe yaz | AdServices atıf token'ı ile Apple'ın atıf servisinden kampanya/kelime kimliği alınıp PostHog kişi niteliği olarak yazılır | Kod değişikliği; Apple atıf API'sinin güncel biçimini doğrula |
 
-## 3. Kampanya yapısı (3 dolarlık bütçeye uygun, sade)
+Bu ay **a** ile başlanır. Kelime başına ilk varlık verisi gerekiyorsa **b** reklamdan önce
+yapılmalıdır; reklam başladıktan sonra eklenirse önceki kurulumların kelime bilgisi kaybolur.
 
-Bütçe çok küçük olduğu için **tek kampanya, üç reklam grubu** kullanılır. Birden fazla
-kampanya bütçeyi böler ve hiçbirinde veri toplanamaz.
+### 2.2 Organik sıralama kontrolü
+
+Mağaza adı "Altın Kasam: Gram Altın Fiyatı", alt başlık "Çeyrek, Gümüş, Alarm, Portföy".
+Bu kelimelerde uygulama organik aramada zaten ilk sıralarda çıkıyorsa, reklam yeni kullanıcı
+değil, zaten gelecek kullanıcıyı parayla getirir.
+
+0. günde iPhone'da (oturum kapalı veya farklı hesapla) bölüm 3'teki 5 kelimeyi ara, uygulamanın
+organik sırasını not et:
+
+| Kelime | Organik sıra (0. gün) | Organik sıra (30. gün) |
+| --- | --- | --- |
+| gram altın fiyatı | | |
+| çeyrek altın fiyatı | | |
+| altın alarm | | |
+| altın takip | | |
+| altın portföy | | |
+
+Organikte ilk 3'te olan kelimenin teklifini düşük tut veya kelimeyi listeden çıkarıp yerine
+bölüm 3.2'deki yedeklerden birini koy.
+
+## 3. Kampanya yapısı
+
+**Tek kampanya, tek reklam grubu, 5 tam eşleşme kelimesi.** Keşif (geniş eşleşme + Search Match)
+bu ay kapalıdır: genel kelimeler ("altın", "gümüş") düşük teklifle bile 3 dolarlık bütçeyi
+yer ve ayrı bir grup payı teklifle kontrol edilemez.
 
 ```
 Kampanya: AK-Genel-TR     (günlük 3 USD, toplam 90 USD)
-├── Reklam grubu A: Altın fiyatı      (tam eşleşme)
-├── Reklam grubu B: Ziynet ve takip   (tam eşleşme)
-└── Reklam grubu C: Keşif             (geniş eşleşme + Search Match; çok düşük teklif)
+└── Reklam grubu: Çekirdek   (tam eşleşme, Search Match KAPALI)
 ```
 
-Marka (K1) ve rakip (K3) kampanyaları bu ayın planında **yoktur**: marka adı henüz aranmıyor
-olabilir ve rakip kelimeleri hesap kuralı açısından hassastır. Ay sonunda duruma göre eklenir.
+Marka (K1) ve rakip (K3) kampanyaları bu ayın planında **yoktur**.
 
-### 3.1 Reklam grubu A: Altın fiyatı (tam eşleşme)
+### 3.1 Kelimeler (tam eşleşme)
+
+Seçim mantığı: biri yüksek hacimli fiyat araması, biri ziynet, üçü uygulamanın fiyat
+sitelerinden ayrıştığı işler (alarm, takip, portföy).
 
 ```
-altın fiyatı
-altın fiyatları
-canlı altın
-gram altın
 gram altın fiyatı
-```
-
-### 3.2 Reklam grubu B: Ziynet ve takip (tam eşleşme)
-
-```
-çeyrek altın
 çeyrek altın fiyatı
-cumhuriyet altını
-altın takip
 altın alarm
-altın fiyat alarmı
+altın takip
 altın portföy
 ```
 
-### 3.3 Reklam grubu C: Keşif (geniş eşleşme + Search Match)
+### 3.2 Yedek kelimeler
 
-Amaç hangi gerçek aramaların kurulum getirdiğini bulmaktır. Çok düşük teklif ve düşük bütçe
-payıyla çalışır. İlk 10 günden sonra kurulum getiren terimler A ya da B'ye **tam eşleşme**
-olarak taşınır.
+Bir kelime durdurulursa (bölüm 7) ya da organikte zaten ilk 3'teyse (bölüm 2.2) yerine
+sırayla şunlar girer. Aynı anda 5'ten fazla etkin kelime olmaz.
 
 ```
-altın, gümüş, altın birikim, altın hesaplama, altın kasası
+altın fiyat alarmı
+altın fiyatları
+canlı altın
+cumhuriyet altını
+altın birikim
 ```
 
-### 3.4 Negatif anahtar kelimeler (kampanya düzeyinde, 0. günde eklenir)
+### 3.3 Negatif anahtar kelimeler
+
+Tam eşleşmede negatif gerekmez; Search Match kapalı olduğu için alakasız arama gelmez. Ay
+sonunda keşif açılırsa şu liste kampanya düzeyinde eklenir:
 
 ```
 bedava altın, altın oyunu, altın madeni oyun, altın dişi, altın saat satın al,
@@ -92,44 +143,34 @@ altın kolye modelleri, altın iş ilanı, kripto, bitcoin, forex, borsa istanbu
 
 ## 4. Bütçe ve teklif
 
-### 4.1 Günlük bütçe dağılımı (toplam 3 USD)
+### 4.1 Bütçe
 
-Apple günlük bütçeyi kampanya düzeyinde ister; grup payları teklifle kontrol edilir.
-
-| Grup | Hedef pay | Nasıl sağlanır |
-| --- | --- | --- |
-| A Altın fiyatı | ~%40 | Orta teklif |
-| B Ziynet ve takip | ~%40 | Orta teklif |
-| C Keşif | ~%20 | En düşük teklif |
+Günlük bütçe 3 USD, kampanya toplam (yaşam boyu) bütçesi 90 USD. Toplam bütçe, yanlışlıkla
+fazla harcamayı önler.
 
 ### 4.2 Teklif (varsayım; ilk hafta güncellenir)
 
-| Grup | Başlangıç tavan teklifi (CPT) |
-| --- | --- |
-| A | 0,60 USD |
-| B | 0,60 USD |
-| C | 0,25 USD |
+Başlangıç tavan teklifi (CPT): **0,60 USD**, tüm kelimeler için aynı.
 
-Kural: Apple'ın önerdiği teklif aralığına bak. Önerilen aralığın alt yarısından başla, çok
-düşük teklif gösterimi sıfıra indirir, çok yüksek 3 dolarlık bütçeyi birkaç tıklamada bitirir.
-Günlük bütçe erken doluyorsa teklifi düşür, hiç harcama olmuyorsa yükselt.
+0,60 USD doğrulanmamış bir tahmindir. "gram altın fiyatı" gibi kelimelerde bankalar ve büyük
+finans uygulamaları da teklif verir; Apple'ın önerdiği aralık bunun üstünde olabilir.
 
-### 4.3 Toplam
+Kural:
 
-30 gün × 3 USD = **90 USD**. Bütçe aşılmasın diye kampanya toplam (yaşam boyu) bütçesi 90 USD'ye
-ayarlanır, günlük bütçe 3 USD'dir.
+- Apple'ın önerdiği teklif aralığına bak, alt yarısından başla.
+- Önerilen aralık 1,5 USD'yi geçen kelime 3 dolarlık bütçeyi 2 dokunmada bitirir: o kelimeyi
+  yedeklerden biriyle değiştir.
+- Günlük bütçe öğleden önce bitiyorsa teklifi düşür; hiç harcama yoksa yükselt.
 
-## 5. Özel Ürün Sayfaları (Custom Product Pages)
+## 5. Mağaza sayfası
 
-İki sayfa hazırlanır; her biri bir reklam grubuna bağlanır. Sayfa başına tek mesaj:
+Bu ay **tek sayfa** kullanılır: varsayılan mağaza sayfası veya tek bir Özel Ürün Sayfası
+(ilk ekran görüntüsü: canlı gram altın fiyatı ve alarm).
 
-| Sayfa | Reklam grubu | İlk ekran görüntüsü | Başlık metni fikri |
-| --- | --- | --- | --- |
-| P1 Fiyat | A | Canlı gram altın fiyatı ekranı | "Canlı altın fiyatı, tek bakışta" |
-| P2 Alarm ve kasa | B | Alarm kurma ekranı ve kasa getirisi | "Hedef fiyata gelince haber ver. Altınının getirisini gör." |
-
-Kural: İki sayfayı karşılaştırırken yalnızca ilk ekran görüntüsü farklı olsun; aksi halde sonucu
-neye bağlayacağını bilemezsin.
+İki sayfayı karşılaştırmak bu bütçeyle sonuç vermez: 45-180 kurulum ikiye bölününce fark
+gürültüden ayırt edilemez. Önceki plan sayfaları farklı reklam gruplarına bağlıyordu; bu durumda
+sayfa farkı ile kelime farkı birbirine karışır. Sayfa testi, bütçe artırılan ayda tek reklam
+grubunda yalnızca ilk ekran görüntüsü değişecek şekilde yapılır.
 
 ## 6. Gün gün plan
 
@@ -137,38 +178,39 @@ neye bağlayacağını bilemezsin.
 
 | Gün | Yapılacak |
 | --- | --- |
-| 1 | Kampanyayı bölüm 3-5'e göre kur, negatifleri ekle, toplam bütçeyi 90 USD yap, yayına al |
-| 2 | Bütçenin harcanıp harcanmadığına bak. Harcama yoksa: kelime onaylandı mı, teklif çok düşük mü kontrol et |
-| 3 | Gösterim, dokunma ve kurulum sayısına bak; **hiçbir şeyi değiştirme** (öğrenme dönemi) |
+| 0 | Bölüm 2'yi tamamla; organik sıraları yaz (2.2) |
+| 1 | Kampanyayı bölüm 3-5'e göre kur, Search Match'i kapat, toplam bütçeyi 90 USD yap, yayına al |
+| 2 | Harcama var mı bak. Yoksa: kelime onaylandı mı, teklif önerilen aralığın altında mı kontrol et |
+| 3 | Gösterim, dokunma, kurulum sayısına bak; **hiçbir şeyi değiştirme** (öğrenme dönemi) |
 | 4-6 | Her gün yalnızca bütçe harcaması ve hata durumu kontrol edilir |
-| 7 | **Hafta 1 değerlendirmesi** (bölüm 7): arama terimleri raporunu aç, negatif ekle |
+| 7 | **Hafta 1 değerlendirmesi** (bölüm 7); önerilen aralığı çok yüksek çıkan kelimeyi değiştir |
 
-### Hafta 2 (gün 8-14): temizlik
-
-| Gün | Yapılacak |
-| --- | --- |
-| 8 | Arama terimlerinden alakasız olanları negatife ekle |
-| 10 | Keşif grubundan kurulum getiren terimleri A ya da B'ye tam eşleşme olarak taşı |
-| 12 | Hiç dokunma almayan ya da 20+ dokunuşta 0 kurulum getiren kelimeleri durdur |
-| 14 | **Hafta 2 değerlendirmesi**: kurulum başı maliyet ve ilk varlık ekleme oranı |
-
-### Hafta 3 (gün 15-21): sayfa testi
+### Hafta 2 (gün 8-14): ayıklama
 
 | Gün | Yapılacak |
 | --- | --- |
-| 15 | P1 ve P2'nin dönüşüm oranını karşılaştır (dokunma → kurulum) |
-| 17 | Daha iyi sayfayı tüm gruplara bağla, kaybedeni kapat |
-| 19 | Kazanan kelimelerin teklifini %10-20 artır (tek seferde fazlası değil) |
+| 10 | Hiç gösterim almayan kelimenin teklifini %20 artır |
+| 14 | **Hafta 2 değerlendirmesi**: kelime başına CPI ve dokunma → kurulum oranı. Durdurma kuralı (bölüm 7) ilk kez uygulanır |
+
+### Hafta 3 (gün 15-21): odaklanma
+
+| Gün | Yapılacak |
+| --- | --- |
+| 15 | Durdurulan kelimenin yerine yedek kelime ekle (bölüm 3.2) |
+| 17 | CPI'ı ortalamanın belirgin altında olan kelimenin teklifini %10-20 artır (tek seferde fazlası değil) |
 | 21 | **Hafta 3 değerlendirmesi** |
 
-### Hafta 4 (gün 22-30): odaklanma ve karar
+### Hafta 4 (gün 22-30): karar
 
 | Gün | Yapılacak |
 | --- | --- |
-| 22 | Kurulum getirmeyen kelimelerin bütçesini en iyi 3-5 kelimeye kaydır |
-| 25 | Marka kampanyası (K1) gerekli mi bak: marka adı arama alıyor mu? |
-| 28 | Ay sonu raporunu hazırla (bölüm 8) |
+| 22 | Kurulum getirmeyen kelimeleri durdur, bütçeyi en iyi 2-3 kelimede topla |
+| 25 | Marka adı ("altın kasam") arama alıyor mu bak; marka kampanyası (K1) gerekir mi karar ver |
+| 28 | Ay sonu raporunu hazırla (bölüm 8); organik sıraları yeniden yaz (2.2) |
 | 30 | Kampanyayı durdur ya da sonraki ay için bütçeyi güncelle; kararı bölüm 9'a göre ver |
+
+Hafta 4'te veri hâlâ azsa (kelime başına 15 dokunmanın altı) kampanyayı aynı yapıyla 30 gün
+daha uzatmak, yeni karar vermekten iyidir.
 
 ## 7. Haftalık değerlendirme kuralları
 
@@ -180,68 +222,70 @@ Her hafta aşağıdaki tablo doldurulur:
 | Gösterim | | | | |
 | Dokunma | | | | |
 | Dokunma oranı (TTR) | | | | |
-| Kurulum | | | | |
+| Kurulum (Apple Ads) | | | | |
 | Dokunma → kurulum oranı | | | | |
 | Kurulum başı maliyet (CPI) | | | | |
-| İlk varlığı ekleyen | | | | |
-| İlk varlık başı maliyet | | | | |
-| Pro'ya geçen | | | | |
+| Aynı dönemde `first_holding_added` (toplam, tüm kullanıcılar) | | | | |
+| Pro'ya geçen (RevenueCat, Apple Ads atıflı) | | | | |
+
+Kelime başına ayrı bir satır tutulur: dokunma, kurulum, CPI.
 
 Karar kuralları (varsayım eşikleri):
 
 | Durum | Eylem |
 | --- | --- |
-| Harcama günlük bütçenin %50'sinden az | Teklifi yükselt veya kelime ekle |
+| Harcama günlük bütçenin %50'sinden az | Teklifi yükselt |
 | Bütçe öğleden önce bitiyor | Teklifi düşür |
-| 20 dokunuş sonrası 0 kurulum (bir kelime) | Kelimeyi durdur |
-| Dokunma oranı çok düşük ve gösterim yüksek | Alakasız arama: negatif ekle, sayfa mesajını kontrol et |
-| Kurulum var ama ilk varlığı ekleyen az | Sorun reklamda değil ilk açılış akışında; ürünü düzelt |
-| Bir kelime CPI'ı ortalamanın belirgin altında | Teklifini artır, bütçe payını büyüt |
+| Bir kelimede **15 dokunma** sonrası 0 kurulum | Kelimeyi durdur, yedekle değiştir |
+| Bir kelimenin önerilen teklifi 1,5 USD üstünde | Kelimeyi yedekle değiştir |
+| Dokunma oranı düşük, gösterim yüksek | Mağaza sayfasının ilk ekran görüntüsünü ve alt başlığı kontrol et |
+| Kurulum var, aynı dönemde `first_holding_added` artmıyor | Sorun reklamda değil ilk açılış akışında; ürünü düzelt |
+| Bir kelime CPI'ı ortalamanın belirgin altında | Teklifini artır |
 
 ## 8. Ay sonu raporu (gün 28)
 
 Çıkarılacak cevaplar:
 
 1. Toplam harcama, kurulum, CPI.
-2. En iyi 5 kelime (kurulum ve ilk varlık başı maliyete göre).
-3. En kötü 5 kelime (negatife ya da durdurmaya).
-4. Kazanan özel ürün sayfası.
-5. Kurulumdan ilk varlığa dönüşüm oranı.
-6. Reklamla gelen kullanıcıların 7. gün geri dönüş oranı (veri varsa).
-7. Ay içinde en çok kurulum getiren hafta günü ve saat (varsa; gün bazlı teklif ayarı için).
+2. Kelime sıralaması (CPI'a göre); en iyi 2-3 kelime.
+3. Durdurulan kelimeler ve nedeni.
+4. Reklam dönemi ile önceki 30 gün arasında `first_holding_added` farkı (toplam düzeyde).
+5. Apple Ads atıflı Pro geçişleri (RevenueCat).
+6. Organik sıralarda değişim (bölüm 2.2 tablosu).
+7. Kelime başına ilk varlık maliyeti: yalnızca bölüm 2.1'deki **b** yolu kurulduysa.
 
 ## 9. Ay sonu karar ağacı
 
 | Sonuç | Karar |
 | --- | --- |
-| İlk varlık başı maliyet makul ve düşüyor | Bütçeyi kademeli artır (örn. 5-8 USD/gün); kazanan kelimeleri ayrı kampanyaya al; marka kampanyası ekle |
-| CPI iyi ama ilk varlık ekleyen çok az | Reklamı durdur; önce ilk açılış akışını düzelt, sonra yeniden başla |
-| CPI yüksek, tıklama oranı düşük | Kelime ve mağaza sayfası mesajını yenile; başka kanallara (bkz. `REKLAM_VE_BUYUME.md`) geç |
-| Veri çok az (örn. onlarca gösterim) | Bütçe fazla düşük ya da kelimeler az arama alıyor: kelime ekle veya birkaç hafta daha çalıştır |
+| CPI makul, reklam döneminde ilk varlık ekleme arttı | Bütçeyi kademeli artır (örn. 5-8 USD/gün); kelime sayısını bütçeyle orantılı artır; ölçüm **b** yolunu kur; sayfa testi ve keşif grubunu ekle |
+| CPI iyi ama ilk varlık ekleme artmadı | Reklamı durdur; önce ilk açılış akışını düzelt, sonra yeniden başla |
+| CPI yüksek, dokunma oranı düşük | Kelime ve mağaza sayfası mesajını yenile; başka kanallara (bkz. `REKLAM_VE_BUYUME.md`) geç |
+| Veri çok az | Aynı yapıyla 30 gün daha çalıştır; karar verme |
 
 "Makul maliyet", Pro abonelik geliri ve ortalama kullanıcı değeri bilinmeden tanımlanamaz.
-Kabul edilebilir ilk varlık başı maliyet, tahmini aylık Pro geliri ve dönüşüm oranıyla
-hesaplanmalıdır; bu belgede sayısal eşik **önerilmez**.
+Kabul edilebilir maliyet tahmini aylık Pro geliri ve dönüşüm oranıyla hesaplanmalıdır; bu
+belgede sayısal eşik **önerilmez**.
 
 ## 10. Hatalar ve dikkat edilecekler
 
+- Ay içinde 5'ten fazla etkin kelime kullanma; bütçe bölünür ve hiçbir kelimede karar verecek
+  veri toplanmaz.
+- Search Match'i açık bırakma; varsayılan olarak açık gelebilir, reklam grubu ayarında kontrol et.
 - Öğrenme döneminde (ilk 3-4 gün) teklifi sık değiştirme.
-- Bütçeyi birden fazla kampanyaya bölme; 3 USD ile tek kampanya yeterlidir.
 - Aynı anda hem sayfayı hem kelimeyi değiştirme; sonucun nedeni anlaşılmaz.
 - "Kesin kazanç", "garanti", "para kazandırır" gibi ifadeler kullanma; Apple finans reklamlarını
   sıkı denetler. Uygulamanın kendi ifadesi: "Yatırım tavsiyesi değildir".
 - Rakip marka adlarını kelime olarak ilk ayda kullanma.
-- Kampanya toplam bütçesini 90 USD'ye sabitle ki yanlışlıkla fazla harcama olmasın.
 - Apple Ads panelindeki kurulum sayısı ile uygulamanın kendi analitiği tam eşleşmeyebilir
   (atıf penceresi ve gizlilik kısıtları); karar verirken ikisini birlikte oku.
 
 ## 11. Kısa kontrol listesi
 
-- [ ] Analitik: kurulum ve ilk varlık ekleme olayları açık
-- [ ] Mağaza sayfası: başlık, alt başlık, ekran görüntüleri, yeni ikon
-- [ ] P1 ve P2 özel ürün sayfaları hazır
+- [ ] Ölçüm yolu seçildi (bölüm 2.1: a ya da b)
+- [ ] Organik sıralar 0. günde yazıldı (bölüm 2.2)
+- [ ] Mağaza sayfası: başlık, alt başlık, ekran görüntüleri güncel
 - [ ] Kampanya: 3 USD/gün, toplam 90 USD, Türkiye, iPhone
-- [ ] Reklam grupları A, B, C ve kelime listeleri
-- [ ] Negatif kelimeler eklendi
+- [ ] Tek reklam grubu, 5 tam eşleşme kelimesi, Search Match kapalı
 - [ ] Gün 7, 14, 21, 28 değerlendirme tabloları dolduruldu
 - [ ] Ay sonu raporu ve karar (bölüm 9)

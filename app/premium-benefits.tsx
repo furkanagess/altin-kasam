@@ -9,14 +9,15 @@ import {
 import { makeStyles, paddings, radii, useTheme } from '@/src/core/theme';
 import { useAlarms } from '@/src/viewmodels/alarm/AlarmProvider';
 import { useMarketViewModel } from '@/src/viewmodels/market/MarketProvider';
+import { useZakat } from '@/src/viewmodels/zakat/ZakatProvider';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
 import { useHomeWidget } from '@/src/viewmodels/widget/HomeWidgetProvider';
 import { AppButton } from '@/src/widgets/atoms/AppButton';
 import { AppText } from '@/src/widgets/atoms/AppText';
 import { Badge } from '@/src/widgets/atoms/Badge';
-import { ProMark } from '@/src/widgets/atoms/ProMark';
 import { Screen } from '@/src/widgets/atoms/Screen';
-import { router, type Href } from 'expo-router';
+import { CrownIcon } from '@/src/widgets/molecules/HeaderActions';
+import { Stack, router, useLocalSearchParams, type Href } from 'expo-router';
 import React from 'react';
 import { Pressable, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
@@ -84,13 +85,20 @@ function FeatureCard({
   );
 }
 
-/** Pro'nun açtığı özellikler ve kullanıcının her birini şu an nasıl kullandığı. */
+/**
+ * Pro'nun açtığı özellikler ve kullanıcının her birini şu an nasıl kullandığı. Paywall'daki
+ * "+ X özellik daha" bağlantısı da buraya açılır (`?from=paywall`); o zaman düğme paywall'a geri döner.
+ */
 export default function PremiumBenefitsScreen() {
   const styles = useStyles();
+  const { colors } = useTheme();
   const { isPremium, configured, openPaywall } = useSubscription();
+  const { from } = useLocalSearchParams<{ from?: string }>();
+  const fromPaywall = from === 'paywall';
   const { currency } = useMarketViewModel();
   const { activeCount } = useAlarms();
   const widget = useHomeWidget();
+  const zakat = useZakat();
 
   const states: Record<PremiumFeatureId, FeatureState> = {
     insight: {
@@ -104,7 +112,7 @@ export default function PremiumBenefitsScreen() {
       action: { label: 'Kasam', href: '/portfolio' },
     },
     weekly: {
-      usage: 'Bu haftanın analizi, seviye alarmları, canlı seviye takibi ve yeni analiz bildirimi açık.',
+      usage: 'Bu haftanın analizi, detaylı açıklamalar, seviye alarmları, canlı seviye takibi ve yeni analiz bildirimi açık.',
       inUse: false,
       action: { label: 'Haftalık analiz', href: '/analytics' },
     },
@@ -133,26 +141,37 @@ export default function PremiumBenefitsScreen() {
       inUse: activeCount > FREE_ALARM_LIMIT,
       action: { label: 'Alarmların', href: '/alarm' },
     },
+    zakat: {
+      usage: zakat.settings.reminder
+        ? 'Zekât günü hatırlatması kurulu; verdiğin zekâtları kaydedebilirsin.'
+        : 'Zekât günü hatırlatması ve ödeme kaydı açık.',
+      inUse: zakat.settings.reminder || zakat.settings.payments.length > 0,
+      action: { label: 'Zekât', href: '/zakat' },
+    },
   };
 
   return (
     <Screen webWidth="readable" scroll>
+      {isPremium ? null : <Stack.Screen options={{ title: 'Tüm Pro özellikleri' }} />}
       <View style={[styles.card, styles.hero]}>
         <View style={styles.heroTitle}>
           <AppText variant="h3">{isPremium ? 'Pro aktif' : 'Ücretsiz plan'}</AppText>
-          {isPremium ? <ProMark /> : null}
+          {isPremium ? <CrownIcon color={colors.brand.goldDeep} filled size={20} /> : null}
         </View>
         <AppText tone="secondary">
           {isPremium
             ? 'Aboneliğinle açılan özellikler ve her birini şu an nasıl kullandığın aşağıda.'
-            : 'Aşağıdaki özellikler Pro ile açılır.'}
+            : `Pro ile açılan ${PREMIUM_FEATURES.length} özelliğin tamamı aşağıda.`}
         </AppText>
         {isPremium ? (
           configured ? (
             <AppButton label="Aboneliği yönet" variant="secondary" onPress={() => router.push('/manage-subscription')} />
           ) : null
         ) : (
-          <AppButton label="Pro’yu incele" onPress={() => openPaywall()} />
+          <AppButton
+            label={fromPaywall ? 'Paketlere dön' : 'Pro’yu incele'}
+            onPress={() => (fromPaywall && router.canGoBack() ? router.back() : openPaywall())}
+          />
         )}
       </View>
 

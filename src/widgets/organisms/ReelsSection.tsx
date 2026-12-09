@@ -1,15 +1,18 @@
 import { openUrlSafely } from '@/src/core/linking/openUrlSafely';
-import { makeStyles, paddings } from '@/src/core/theme';
+import { makeStyles, paddings, radii } from '@/src/core/theme';
 import { useBreakpoint } from '@/src/core/theme/web';
 import type { ReelSummary } from '@/src/domain/models';
 import { AppText } from '@/src/widgets/atoms/AppText';
+import { InstagramIcon } from '@/src/widgets/atoms/InstagramIcon';
 import { EmptyState } from '@/src/widgets/molecules/EmptyState';
+import { HashtagChip } from '@/src/widgets/molecules/HashtagChip';
+import { ScrollRow } from '@/src/widgets/molecules/ScrollRow';
 import { SectionHeader } from '@/src/widgets/molecules/SectionHeader';
 import { ReelFeaturedCard } from '@/src/widgets/organisms/ReelFeaturedCard';
 import { ALTIN_KASAM_INSTAGRAM_URL, ReelTile, ReelTileSkeleton } from '@/src/widgets/organisms/ReelTile';
 import { router } from 'expo-router';
-import React from 'react';
-import { Pressable, View } from 'react-native';
+import React, { useMemo, useState } from 'react';
+import { Platform, Pressable, View } from 'react-native';
 
 /** Izgaradaki sütun sayısı: telefonda Instagram profili gibi 3, geniş ekranda daha fazla. */
 const COLUMNS = { compact: 3, medium: 4, expanded: 4 } as const;
@@ -26,14 +29,28 @@ type Props = {
   onRetry: () => void;
   /** Verilirse önceki özetlerden yalnızca bu kadarı gösterilir; altında "Tümünü gör" bağlantısı çıkar. */
   previewCount?: number;
+  /** Tüm özetler ekranı: video serisine göre süzgeç ("Neden oynadı?", "Birikim rehberi"…). */
+  filterable?: boolean;
 };
 
+/** Seriler en çok videosu olandan aza; seriye bağlı olmayan özet yalnızca "Tümü"nde görünür. */
+function categoriesOf(reels: ReelSummary[]): string[] {
+  const counts = new Map<string, number>();
+  for (const r of reels) if (r.category) counts.set(r.category, (counts.get(r.category) ?? 0) + 1);
+  return [...counts.entries()].sort((a, b) => b[1] - a[1]).map(([name]) => name);
+}
+
 /** Analiz ekranındaki "Altın Kasam’dan" bölümü: en son reels kartta, öncekiler kapak ızgarasında. */
-export function ReelsSection({ reels, loading, failed, seenIds, onRetry, previewCount }: Props) {
+export function ReelsSection({ reels, loading, failed, seenIds, onRetry, previewCount, filterable }: Props) {
   const styles = useStyles();
   const columns = COLUMNS[useBreakpoint()];
   const cell = { width: `${100 / columns}%` as const };
-  const [latest, ...older] = reels;
+  const categories = useMemo(() => (filterable ? categoriesOf(reels) : []), [filterable, reels]);
+  const [category, setCategory] = useState<string | null>(null);
+  // Yenilemeden sonra seçili seri listeden kalkarsa "Tümü"ne dönülür.
+  const active = category && categories.includes(category) ? category : null;
+  const visible = active ? reels.filter((r) => r.category === active) : reels;
+  const [latest, ...older] = visible;
   const unseen = reels.filter((r) => !seenIds.has(r.id)).length;
   const shown = previewCount === undefined ? older : older.slice(0, previewCount);
 
@@ -49,17 +66,39 @@ export function ReelsSection({ reels, loading, failed, seenIds, onRetry, preview
               : `${reels.length} reels özeti · hepsini gördün`
         }
         right={
-          <AppText
-            variant="caption"
-            tone="gold"
-            style={styles.link}
+          <Pressable
             onPress={() => void openUrlSafely(ALTIN_KASAM_INSTAGRAM_URL)}
+            style={({ pressed }) => [styles.igLink, pressed && styles.igPressed]}
+            hitSlop={8}
             accessibilityRole="link"
+            accessibilityLabel="Altın Kasam Instagram hesabı"
           >
-            Instagram ›
-          </AppText>
+            <InstagramIcon size={18} />
+            <AppText variant="caption" style={styles.igHandle}>
+              @altinkasam_
+            </AppText>
+          </Pressable>
         }
       />
+
+      {categories.length > 1 ? (
+        <ScrollRow
+          style={styles.bleed}
+          contentContainerStyle={styles.chips}
+          arrows={Platform.OS === 'web'}
+          aria-label="Reels serileri"
+        >
+          <HashtagChip label={`Tümü · ${reels.length}`} active={!active} onPress={() => setCategory(null)} />
+          {categories.map((name) => (
+            <HashtagChip
+              key={name}
+              label={name}
+              active={active === name}
+              onPress={() => setCategory(active === name ? null : name)}
+            />
+          ))}
+        </ScrollRow>
+      ) : null}
 
       {loading ? (
         <View style={styles.grid} accessibilityLabel="Reels özetleri yükleniyor">
@@ -86,7 +125,7 @@ export function ReelsSection({ reels, loading, failed, seenIds, onRetry, preview
           {older.length ? (
             <View style={styles.section}>
               <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>
-                {`ÖNCEKİ ÖZETLER · ${older.length}`}
+                {`${active ? 'BU SERİDEN DAHA FAZLA' : 'ÖNCEKİ ÖZETLER'} · ${older.length}`}
               </AppText>
               <View style={styles.grid}>
                 {shown.map((reel) => (
@@ -115,13 +154,29 @@ export function ReelsSection({ reels, loading, failed, seenIds, onRetry, preview
   );
 }
 
-const useStyles = makeStyles(() => ({
+const useStyles = makeStyles((colors) => ({
   root: { gap: paddings.sm },
-  link: { fontWeight: '600', paddingTop: 4 },
+  igLink: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginTop: 2,
+    paddingLeft: 4,
+    paddingRight: 10,
+    paddingVertical: 4,
+    borderRadius: radii.pill,
+    borderWidth: 1,
+    borderColor: colors.border.subtle,
+    backgroundColor: colors.surface.elevated,
+  },
+  igPressed: { opacity: 0.7 },
+  igHandle: { color: colors.text.primary, fontWeight: '700' },
   section: { gap: paddings.xs },
   sectionTitle: { letterSpacing: 0.6 },
   // Hücreler yarım boşlukla çevrili; dıştaki yarım boşluk negatif kenarla dengelenir.
   grid: { flexDirection: 'row', flexWrap: 'wrap', marginHorizontal: -GRID_GAP / 2, rowGap: GRID_GAP },
   cell: { paddingHorizontal: GRID_GAP / 2 },
   seeAll: { alignSelf: 'center', paddingVertical: paddings.xs },
+  bleed: { marginHorizontal: -paddings.screen },
+  chips: { gap: paddings.xs, paddingHorizontal: paddings.screen },
 }));

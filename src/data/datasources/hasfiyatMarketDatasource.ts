@@ -63,6 +63,19 @@ const TICKER: { id: string; label: string; titles: readonly string[]; currency: 
   { id: 'usdkg', label: 'USD/KG', titles: ['USD/KG'], currency: 'TRY' },
 ];
 
+/** Canlı akışta istenen kalemler: yalnızca bunlar gönderilir (bant genişliği). */
+export const STREAM_TITLES: readonly string[] = [
+  ...new Set([
+    ...METALS.flatMap((m) => m.titles),
+    ...Object.values(FX).flat(),
+    ...OUNCE_METALS.flatMap((m) => m.titles),
+    ...OUNCE_QUOTES.flatMap((m) => m.titles),
+    ...RATIO_TITLES,
+    ...TICKER.flatMap((t) => t.titles),
+    ...Object.values(GOLD_RATES).flatMap((r) => r.titles),
+  ]),
+];
+
 function scaleDay(day: HasfiyatItem['day'], units: number): DayRange | undefined {
   if (!day) return undefined;
   return {
@@ -121,12 +134,33 @@ export class HasfiyatMarketDatasource implements IMarketDatasource {
   private unavailableUntil = 0;
   /** Elle yenileme ile yoklama çakışırsa tek istek atılır. */
   private inflight: Promise<HasfiyatPricesResponse> | null = null;
+  /**
+   * Kalem başına son görülen fiyat ve değiştiği an. Hasfiyat yalnızca genel `lastUpdate` verir;
+   * her birimin "son güncelleme" saati, fiyatı bu cihazda en son değiştiğinde damgalanır.
+   */
+  private readonly changes = new Map<string, { bid: number; ask: number; at: number }>();
+
+  /** Kalemin fiyatı değiştiyse yeni zamanı kaydeder; değişmediyse önceki zamanı döndürür. */
+  private changedAt(item: HasfiyatItem, timestamp: number): number {
+    const key = normalizeTitle(item.title);
+    const prev = this.changes.get(key);
+    if (prev && prev.bid === item.bid && prev.ask === item.ask) return prev.at;
+    // İlk görüşte kaynağın son güncelleme saati kullanılır (kapalı piyasada eski fiyatın saati).
+    this.changes.set(key, { bid: item.bid, ask: item.ask, at: timestamp });
+    return timestamp;
+  }
 
   constructor(private readonly chartHistory = new ChartHistoryDatasource()) {}
 
   async fetchQuotes(): Promise<MarketQuotes> {
-    const primary = await this.fetchPrimary();
+    return this.quotesFrom(await this.fetchPrimary());
+  }
 
+  /**
+   * `/api/prices` gövdesini (REST ya da canlı akış, aynı biçim) uygulama modeline çevirir ve grafik
+   * hizalamasını günceller. Akış saniyede bir çağırır; cihaz geçmişine 5 dakikada bir örnek yazılır.
+   */
+  async quotesFrom(primary: HasfiyatPricesResponse): Promise<MarketQuotes> {
     const byTitle = new Map(primary.items.map((item) => [normalizeTitle(item.title), item]));
     const find = (titles: readonly string[]): HasfiyatItem | undefined =>
       titles.map((t) => byTitle.get(normalizeTitle(t))).find(Boolean);
@@ -146,6 +180,7 @@ export class HasfiyatMarketDatasource implements IMarketDatasource {
         changePercent: item.changePercent ?? NaN,
         currency: 'TRY',
         timestamp,
+        changedAt: this.changedAt(item, timestamp),
         source: 'live',
         provider: 'hasfiyat',
         day: scaleDay(item.day, 1),
@@ -162,15 +197,19 @@ export class HasfiyatMarketDatasource implements IMarketDatasource {
         ask: item.ask * units,
         changePercent: item.changePercent ?? NaN,
         timestamp,
+        changedAt: this.changedAt(item, timestamp),
         provider: 'hasfiyat',
         day: scaleDay(item.day, units),
       });
     }
 
     const fxRates: FxRates = { TRY: 1 };
+    const fxChangedAt: FxRates = {};
     for (const [currency, titles] of Object.entries(FX) as [keyof typeof FX, readonly string[]][]) {
       const item = find(titles);
-      if (item) fxRates[currency] = (item.bid + item.ask) / 2;
+      if (!item) continue;
+      fxRates[currency] = (item.bid + item.ask) / 2;
+      fxChangedAt[currency] = this.changedAt(item, timestamp);
     }
 
     if (!quotes.length) throw new Error('Hasfiyat altın ve gümüş fiyatı döndürmedi');
@@ -195,6 +234,7 @@ export class HasfiyatMarketDatasource implements IMarketDatasource {
               changePercent: item.changePercent ?? 0,
               currency: 'TRY',
               timestamp,
+              changedAt: this.changedAt(item, timestamp),
               source: 'live',
               provider: 'hasfiyat',
               day: item.day
@@ -242,6 +282,8 @@ export class HasfiyatMarketDatasource implements IMarketDatasource {
       ...merged,
       ounceQuotes: spotOunce.length ? spotOunce : undefined,
       goldSilverRatio: ratio ? (ratio.bid + ratio.ask) / 2 : undefined,
+      goldSilverRatioChangedAt: ratio ? this.changedAt(ratio, timestamp) : undefined,
+      fxChangedAt,
       ticker: ticker.length ? ticker : undefined,
     };
   }

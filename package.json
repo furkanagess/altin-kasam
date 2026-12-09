@@ -1,6 +1,6 @@
 {
   "name": "altin-kasam",
-  "version": "1.0.3",
+  "version": "1.0.6",
   "main": "expo-router/entry",
   "dependencies": {
     "@expo/ui": "~58.0.28",
@@ -8,6 +8,7 @@
     "@react-native-firebase/analytics": "^26.4.2",
     "@react-native-firebase/app": "^26.4.2",
     "@react-native-firebase/crashlytics": "^26.4.2",
+    "@react-native-firebase/messaging": "^26.4.2",
     "@react-native-google-signin/google-signin": "^17.0.0",
     "expo": "~58.0.25",
     "expo-apple-authentication": "~58.0.3",
@@ -66,8 +67,10 @@
     "lint": "expo lint",
     "postinstall": "patch-package",
     "weekly:check": "node scripts/check-weekly-analyses.mjs",
+    "weekly:publish": "node scripts/weekly-publish.mjs",
     "weekly:deploy": "node scripts/check-weekly-analyses.mjs && cd firebase && npx firebase-tools deploy --only hosting",
     "reels:check": "node scripts/check-reels.mjs",
+    "reels:sync": "node scripts/sync-reels.mjs",
     "promo": "node scripts/promo-codes.mjs",
     "reels:deploy": "node scripts/check-reels.mjs && cd firebase && npx firebase-tools deploy --only hosting:altin-kasam-628d2",
     "android:apk": "bash scripts/build-android.sh apk",

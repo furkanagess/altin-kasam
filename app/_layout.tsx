@@ -13,6 +13,7 @@ import { WebModalFrame } from '@/src/widgets/organisms/WebModalFrame';
 import { WebSidebar } from '@/src/widgets/organisms/WebSidebar';
 import { useBreakpoint } from '@/src/core/theme/web';
 import { notificationsDatasource } from '@/src/data/datasources/notificationsDatasource';
+import { fcmDatasource } from '@/src/data/datasources/fcmDatasource';
 import { crashDatasource } from '@/src/data/datasources/crashDatasource';
 import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import { trackUnhandledRejections } from '@/src/core/crash/trackUnhandledRejections';
@@ -73,6 +74,7 @@ const WEB_MODALS: Record<string, 'sm' | 'lg'> = {
   goal: 'sm',
   alarm: 'sm',
   'add-holding/index': 'lg',
+  'event-guide': 'sm',
 };
 
 const WEB_HEADER_TITLE =
@@ -127,6 +129,13 @@ function RootNavigator() {
   // Günlük altın açılış/kapanış bildirimi (sunucudan push): token açılışta kaydedilir/yenilenir.
   useEffect(() => {
     void dailyBriefRepository.sync();
+  }, []);
+  // iOS'ta Firebase'den (konsol kampanyası, test mesajı) bildirim alabilmek için FCM kaydı.
+  // Token geliştirmede yazdırılır: Firebase konsolu → Messaging → "Test mesajı gönder".
+  useEffect(() => {
+    void fcmDatasource.getToken().then((token) => {
+      if (__DEV__ && token) console.log('[fcm] token', token);
+    });
   }, []);
   // Yeni haftalık analiz bildirimi (Pro): Pro başlayınca kaydolur, bitince abonelik silinir.
   const { isPremium } = useSubscription();
@@ -198,8 +207,16 @@ function RootNavigator() {
               options={{ headerShown: false, gestureEnabled: false }}
             />
             <Stack.Screen
+              name="onboarding-demo"
+              options={{ headerShown: false, presentation: 'fullScreenModal' }}
+            />
+            <Stack.Screen
               name="goal"
               options={modal('Yatırım hedefi', false)}
+            />
+            <Stack.Screen
+              name="zakat"
+              options={{ title: 'Zekât', presentation: 'card' }}
             />
             <Stack.Screen
               name="insight"
@@ -211,11 +228,16 @@ function RootNavigator() {
             />
             <Stack.Screen
               name="widget"
-              options={{ title: 'Ana ekran widget’ı', presentation: 'card' }}
+              options={{ title: 'Ana ekran widget’ları', presentation: 'card' }}
             />
             <Stack.Screen
               name="premium-benefits"
-              options={{ title: 'Pro avantajların', presentation: 'card' }}
+              // Paywall tam ekran modal: üstüne "card" itilirse altında kalır; oradan açılınca modal sunulur.
+              options={({ route }) =>
+                !wideWeb && (route.params as { from?: string } | undefined)?.from === 'paywall'
+                  ? modal('Tüm Pro özellikleri')
+                  : { title: 'Pro avantajların', presentation: 'card' }
+              }
             />
             <Stack.Screen
               name="manage-subscription"
@@ -254,6 +276,23 @@ function RootNavigator() {
             <Stack.Screen
               name="calendar"
               options={{ title: 'Ekonomik takvim', presentation: 'card' }}
+            />
+            <Stack.Screen
+              name="event-guide"
+              // Native alt sayfa, içeriği kadar açılır; web'de ortalanmış pencere.
+              options={
+                wideWeb
+                  ? modal('Veri rehberi')
+                  : {
+                      title: 'Veri rehberi',
+                      presentation: 'formSheet',
+                      headerShown: false,
+                      sheetAllowedDetents: 'fitToContents',
+                      sheetGrabberVisible: true,
+                      sheetCornerRadius: 24,
+                      contentStyle: { backgroundColor: colors.surface.canvas },
+                    }
+              }
             />
             <Stack.Screen
               name="holding/[id]"

@@ -11,7 +11,8 @@ import { AppText } from '@/src/widgets/atoms/AppText';
 import { Screen } from '@/src/widgets/atoms/Screen';
 import { EmptyState } from '@/src/widgets/molecules/EmptyState';
 import { PremiumLock } from '@/src/widgets/molecules/PremiumLock';
-import { ReportBadge } from '@/src/widgets/molecules/ReportBadge';
+import { NextEconomicEventCard } from '@/src/widgets/molecules/NextEconomicEventCard';
+import { RecentEconomicEventCard } from '@/src/widgets/molecules/RecentEconomicEventCard';
 import { CalendarPremiumTeaser } from '@/src/widgets/organisms/CalendarPremiumTeaser';
 import type { EconomicEvent } from '@/src/domain/models';
 import { useSubscription } from '@/src/viewmodels/subscription/SubscriptionProvider';
@@ -40,7 +41,6 @@ export default function EconomicCalendarScreen() {
   const { isOffline } = useNetworkStatus();
   const openReport = (event: EconomicEvent) =>
     router.push({ pathname: '/economic-event/[id]', params: { id: event.id } });
-  const reportBadge = (event: EconomicEvent) => (event.result ? <ReportBadge /> : null);
   const [openedAt] = useState(() => Date.now());
   // Zil yalnızca Pro'da ve bildirim desteklenen platformda görünür; açıklaması da öyle.
   const footnotes =
@@ -55,18 +55,34 @@ export default function EconomicCalendarScreen() {
   const expanded = useBreakpoint() === 'expanded';
   // Geniş ekranda içerik sol menüye dayalı, sağda reklam alanı.
   const showAd = useAdColumn();
-  const recentList = recent.length ? (
-    <>
-      <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>
-        SON AÇIKLANANLAR
-      </AppText>
-      <EconomicCalendarList events={recent} reminders={reminders} past onOpen={openReport} badgeFor={reportBadge} />
-    </>
-  ) : null;
-  const upcomingTitle = recent.length ? (
+  const nextEvent = events[0];
+  const later = events.slice(1);
+  const sectionTitle = (text: string) => (
     <AppText variant="caption" tone="tertiary" style={styles.sectionTitle}>
-      YAKLAŞAN
+      {text}
     </AppText>
+  );
+  // Sıradaki açıklama: Analiz sekmesindeki kartla aynı; geri sayım ve tek dokunuşla hatırlatma (Pro).
+  const nextBlock =
+    !loading && nextEvent ? (
+      <NextEconomicEventCard
+        event={nextEvent}
+        reminded={reminders.has(nextEvent.id)}
+        locked={!isPremium}
+        onReminder={
+          remindersAvailable || !isPremium
+            ? () => (isPremium ? void toggleReminder(nextEvent) : openPaywall('calendar'))
+            : undefined
+        }
+      />
+    ) : null;
+  // Son açıklananlar: her olay ayrı kartta, açıklanan değer ve rapor düğmesiyle.
+  const recentList = recent.length ? (
+    <View style={styles.block}>
+      {recent.map((event) => (
+        <RecentEconomicEventCard key={event.id} event={event} onOpen={openReport} locked={!isPremium} />
+      ))}
+    </View>
   ) : null;
   const upcomingBlock = (
     <>
@@ -74,30 +90,39 @@ export default function EconomicCalendarScreen() {
       <ActivityIndicator color={colors.brand.gold} />
     ) : events.length ? (
       isPremium ? (
-        <EconomicCalendarList
-          events={events}
-          reminders={reminders}
-          onToggleReminder={remindersAvailable ? (e) => void toggleReminder(e) : undefined}
-          showNotes
-        />
+        later.length ? (
+          <View style={styles.block}>
+            {sectionTitle('SONRAKİ AÇIKLAMALAR')}
+            <EconomicCalendarList
+              events={later}
+              reminders={reminders}
+              onToggleReminder={remindersAvailable ? (e) => void toggleReminder(e) : undefined}
+              showNotes
+            />
+          </View>
+        ) : null
       ) : (
-        <>
+        <View style={styles.block}>
+          {sectionTitle('SONRAKİ AÇIKLAMALAR')}
           <CalendarPremiumTeaser
             upcoming={events}
             reportCount={recent.filter((e) => e.result).length}
             onPress={() => openPaywall('calendar')}
             now={openedAt}
+            hideNext
           />
           {/* Sıradakinden sonraki olayların bulanık önizlemesi: listenin dolu olduğu görünür. */}
-          <PremiumLock
-            locked
-            onLockedPress={() => openPaywall('calendar')}
-            label={`${Math.max(events.length - 1, 0)} olay daha · Pro`}
-            accessibilityLabel="Yaklaşan ekonomik takvim"
-          >
-            <EconomicCalendarList events={events.slice(1, 4)} reminders={reminders} showNotes />
-          </PremiumLock>
-        </>
+          {later.length ? (
+            <PremiumLock
+              locked
+              onLockedPress={() => openPaywall('calendar')}
+              label={`${later.length} olay daha · Pro`}
+              accessibilityLabel="Yaklaşan ekonomik takvim"
+            >
+              <EconomicCalendarList events={later.slice(0, 3)} reminders={reminders} showNotes />
+            </PremiumLock>
+          ) : null}
+        </View>
       )
     ) : error ? (
       <EmptyState
@@ -150,7 +175,7 @@ export default function EconomicCalendarScreen() {
           trailing={showAd ? <WebAdSlot id="calendar-right" /> : null}
           main={
             <>
-              {upcomingTitle}
+              {nextBlock}
               {upcomingBlock}
             </>
           }
@@ -163,8 +188,8 @@ export default function EconomicCalendarScreen() {
         />
       ) : (
         <>
+          {nextBlock}
           {recentList}
-          {upcomingTitle}
           {upcomingBlock}
           {notesBlock}
         </>
@@ -178,5 +203,6 @@ const useStyles = makeStyles((colors) => ({
   noteRow: { flexDirection: 'row', gap: paddings.xs },
   noteDot: { width: 4, height: 4, marginTop: 7, borderRadius: 2, backgroundColor: colors.text.tertiary },
   noteText: { flex: 1, lineHeight: 17 },
-  sectionTitle: { letterSpacing: 0.6, fontWeight: '700', marginBottom: -6 },
+  sectionTitle: { letterSpacing: 0.6, fontWeight: '700', paddingLeft: 2 },
+  block: { gap: paddings.xs },
 }));

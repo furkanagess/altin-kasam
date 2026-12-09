@@ -103,6 +103,13 @@ type Props = {
   bare?: boolean;
   /** Saat başka yerde (ör. ekran başlığında) gösteriliyorsa grafikte gizlenir. */
   hideTimestamp?: boolean;
+  /** Gösterilen birimin kendi son güncelleme saati; verilmezse son piyasa verisinin geliş saati. */
+  timestamp?: number;
+  /**
+   * Saat canlı piyasa akışından değilse (ör. DXY serisi) false: piyasa akışı güncel değilken uyarı
+   * rengine dönmez.
+   */
+  timestampFromMarket?: boolean;
   /**
    * Çizim alanının genişliği biliniyorsa (ör. sayfalayıcıda sayfa genişliği) doğrudan verilir;
    * grafik kendi alanını ayrıca ölçmez. Web'de iç içe ölçümler düzen değişirken ara bir değer
@@ -186,6 +193,8 @@ export function PriceChart({
   changeExtra,
   bare,
   hideTimestamp,
+  timestamp,
+  timestampFromMarket = true,
   plotWidth,
 }: Props) {
   const styles = useStyles();
@@ -315,6 +324,19 @@ export function PriceChart({
     [geometry, markers],
   );
   const activeIsMarker = activeIndex != null && !!markers?.includes(activeIndex);
+  const showTimestamp = !!livePrice && !hideTimestamp;
+  // Gezinilen noktanın tarihi; yer tutan satır varsa onun üstüne biner (bkz. başlık).
+  const activeDate = active ? (
+    <AppText
+      variant="caption"
+      tone="secondary"
+      numberOfLines={1}
+      style={showTimestamp || changeExtra ? styles.activeDateOverlay : undefined}
+    >
+      {formatChartDate(active.t, showTime)}
+      {activeIsMarker && markerLabel ? ` · ${markerLabel}` : ''}
+    </AppText>
+  ) : null;
 
   // Çizim alanı kart kenarına kadar uzanır; etiketler kartın iç boşluğunda kalır.
   const extremeLabelLeft = (index: number) =>
@@ -367,14 +389,33 @@ export function PriceChart({
               </AppText>
             </View>
           ) : null}
-          {!active ? changeExtra : null}
-          {!active && livePrice && !hideTimestamp ? <PriceTimestamp /> : null}
-          {active ? (
-            <AppText variant="caption" tone="secondary">
-              {formatChartDate(active.t, showTime)}
-              {activeIsMarker && markerLabel ? ` · ${markerLabel}` : ''}
-            </AppText>
+          {/* Gezinirken ek satırlar (ör. "Bugün") ve saat yerinde gizlenir, tarih onların üstüne biner:
+              başlık yüksekliği değişmez, grafik alanı oynamaz. */}
+          {changeExtra ? (
+            <View>
+              <View
+                style={active && styles.invisible}
+                importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}
+                accessibilityElementsHidden={!!active}
+              >
+                {changeExtra}
+              </View>
+              {active && !showTimestamp ? activeDate : null}
+            </View>
           ) : null}
+          {showTimestamp ? (
+            <View>
+              <View
+                style={active && styles.invisible}
+                importantForAccessibility={active ? 'no-hide-descendants' : 'auto'}
+                accessibilityElementsHidden={!!active}
+              >
+                <PriceTimestamp timestamp={timestamp} market={timestampFromMarket} />
+              </View>
+              {active ? activeDate : null}
+            </View>
+          ) : null}
+          {active && !showTimestamp && !changeExtra ? activeDate : null}
           {headerBottom ? <View style={styles.headerBottom}>{headerBottom}</View> : null}
         </View>
       </View>
@@ -563,6 +604,8 @@ const useStyles = makeStyles((colors) => ({
   wrapBare: { backgroundColor: 'transparent', borderWidth: 0, borderRadius: 0, padding: 0 },
   plotBare: { marginHorizontal: -paddings.screen },
   headerBottom: { marginLeft: 'auto', alignSelf: 'center' },
+  invisible: { opacity: 0 },
+  activeDateOverlay: { position: 'absolute', left: 0, top: 0 },
   headerRow: {
     flexDirection: 'row',
     flexWrap: 'wrap',

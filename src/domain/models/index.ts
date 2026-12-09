@@ -24,6 +24,8 @@ export type MetalQuote = {
   changePercent: number;
   currency: Currency;
   timestamp: number;
+  /** Bu kalemin fiyatının en son değiştiği an (kaynak kalem bazında saat vermez; uygulama izler). */
+  changedAt?: number;
   source: QuoteSource;
   provider?: DataProvider;
   day?: DayRange;
@@ -39,6 +41,8 @@ export type GoldRate = {
   ask: number;
   changePercent: number;
   timestamp: number;
+  /** Bu kalemin fiyatının en son değiştiği an (kaynak kalem bazında saat vermez; uygulama izler). */
+  changedAt?: number;
   provider?: DataProvider;
   day?: DayRange;
 };
@@ -51,6 +55,10 @@ export type MarketQuotes = {
   fxRates: FxRates;
   /** Ons altın / ons gümüş; kaynak vermezse yok. */
   goldSilverRatio?: number;
+  /** Rasyonun en son değiştiği an. */
+  goldSilverRatioChangedAt?: number;
+  /** Kurların (`fxRates`) en son değiştiği an, para birimi bazında. */
+  fxChangedAt?: FxRates;
   /** Piyasa özet şeridi (ONS, kurlar, ayarlar); kaynak vermezse uygulama fiyatlarından kurulur. */
   ticker?: TickerItem[];
 };
@@ -383,9 +391,45 @@ export type HomeWidgetProps = {
   /** Yön oku ile yüzde, ör. "▲ 1,08%". */
   change: string;
   up: boolean;
+  /**
+   * Arka plandaki soluk grafiğin noktaları (0–1 arası, soldan sağa). Gerçek fiyat geçmişi değil;
+   * yön ve eğim yüzdelik değişimden türetilir. Eski sürümden kalan veride bulunmayabilir.
+   */
+  trend?: number[];
   /** Ör. "14:05"; widget yalnızca uygulama veri gönderdiğinde değişir. */
   updatedAt: string;
   /** Widget'a dokununca açılan derin bağlantı. */
+  url: string;
+};
+
+/** Kasa widget'ının bir dağılım satırı (orta boy). */
+export type VaultWidgetGroup = {
+  label: string;
+  /** 0–1 arası pay; çubuk genişliği. */
+  share: number;
+  /** Ör. "62%". */
+  shareText: string;
+};
+
+/** Ana ekrandaki "Kasam" widget'ına giden anlık görüntü; tüm metinler uygulamada biçimlenir. */
+export type VaultWidgetProps = {
+  /** `locked`: uygulama henüz veri göndermedi; `empty`: kasada varlık yok; `ready`: değerler dolu. */
+  state: "locked" | "empty" | "ready";
+  /** Ücretsiz plan: küçük boy değerleri gösterir, orta boy (iOS) Pro tanıtımına döner. */
+  free?: boolean;
+  /** Kullanıcı tutarları gizledi: TL tutarları yerine "••••", yüzdeler görünür. */
+  hidden: boolean;
+  /** Kasanın toplam değeri, ör. "₺245.300" ya da "••••". */
+  total: string;
+  /** Bugünkü değişim, ör. "▲ ₺1.240 · 0,51%"; gizliyken yalnızca yüzde. */
+  day: string;
+  dayUp: boolean;
+  /** Toplam kâr/zarar, ör. "Kâr ₺12.400 · 5,3%"; gizliyken yalnızca yüzde. */
+  pnl: string;
+  pnlUp: boolean;
+  /** Değere göre en büyük dört tür; kalanlar "Diğer"de toplanır. */
+  groups: VaultWidgetGroup[];
+  updatedAt: string;
   url: string;
 };
 
@@ -400,4 +444,65 @@ export type ReelSummary = {
   reelUrl?: string;
   /** Reels kapağı (9:16); yoksa şeritte başlıklı yer tutucu gösterilir. */
   coverUrl?: string;
+  // Aşağıdakiler altinkasam-videos klasöründen `npm run reels:sync` ile doldurulur; hepsi isteğe bağlı.
+  /** Video serisi, ör. "Neden oynadı?", "Birikim rehberi". Tüm özetler ekranında süzgeç olur. */
+  category?: string;
+  /** Videonun tek cümlelik cevabı ("Yani kısacası: …"). */
+  takeaway?: string;
+  /** Videonun sırayla anlattıkları; `at` videodaki saniye. */
+  chapters?: ReelChapter[];
+  durationSec?: number;
+  /** Ör. "GZT, CNBC-e, Harem Altın; 26.11.2026". */
+  sources?: string;
+  /** Instagram yorumlarında sorulan "Sence …?" sorusu. */
+  discussion?: string;
+};
+
+export type ReelChapter = { at?: number; text: string };
+
+/** Zekât: kasa dışında kullanıcının girdiği varlıklar ve borçlar (TRY, döviz ve gram). */
+export type ZakatExtras = {
+  cashTry: number;
+  usd: number;
+  eur: number;
+  /** Kasa dışı gümüş, gram. */
+  silverGrams: number;
+  /** Zekât tarihinde ödenmesi gereken borçlar, TRY; net varlıktan düşülür. */
+  debtsTry: number;
+};
+
+/** Verilen zekât kaydı; tutar TRY. */
+export type ZakatPayment = { id: string; paidAt: string; amountTry: number; note?: string };
+
+export type ZakatSettings = {
+  extras: ZakatExtras;
+  /** Bilezik (kullanılan takı) zekâta dahil mi; Hanefî görüşte dahil, diğer mezheplerde değil. */
+  includeJewelry: boolean;
+  /** Nisaba ulaşılan gün (ISO); zekât yılı buradan hicri yılla sayılır. */
+  nisabSince: string | null;
+  /** Zekât gününden 7 gün önce ve o gün yerel hatırlatma (Pro). */
+  reminder: boolean;
+  payments: ZakatPayment[];
+};
+
+export type ZakatLine = { id: string; label: string; detail: string; value: number };
+
+/** Tüm tutarlar TRY. */
+export type ZakatSummary = {
+  /** 24 ayar gram altın alış fiyatı; bilinmiyorsa 0. */
+  gramPrice: number;
+  nisabGrams: number;
+  nisabValue: number;
+  /** Kasadan gelenler (altın, gümüş, nakit) ve kasa dışı girilenler. */
+  lines: ZakatLine[];
+  gross: number;
+  debts: number;
+  net: number;
+  aboveNisab: boolean;
+  /** Net varlığın %2,5'i; nisabın altındaysa 0. */
+  dueTry: number;
+  /** Zekât tutarının 24 ayar gram altın karşılığı. */
+  dueGrams: number;
+  /** Zekâta sayılmayan kasa kalemleri (platin, paladyum, hariç tutulan bilezik). */
+  excluded: string[];
 };

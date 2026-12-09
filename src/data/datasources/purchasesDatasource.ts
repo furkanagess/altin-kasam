@@ -26,6 +26,11 @@ export interface IPurchasesDatasource {
   appUserId(): Promise<string | null>;
   /** Önbelleği atlayıp Pro durumunu sunucudan yeniden okur (ör. hediye kodu sonrası). */
   refresh(): Promise<boolean>;
+  /**
+   * Pro yalnızca yenilenmeyecek bir haktan geliyorsa (hediye kodu, iptal edilmiş abonelik) bitiş anı (ms);
+   * yenilenen abonelik, süresiz hak ya da Pro yoksa null. Süre dolunca Pro durumu yeniden okunur.
+   */
+  premiumEndsAt(): Promise<number | null>;
 }
 
 /**
@@ -90,6 +95,10 @@ export class PreviewPurchasesDatasource implements IPurchasesDatasource {
 
   async refresh(): Promise<boolean> {
     return this.premium;
+  }
+
+  async premiumEndsAt(): Promise<number | null> {
+    return null;
   }
 
   simulate(premium: boolean) {

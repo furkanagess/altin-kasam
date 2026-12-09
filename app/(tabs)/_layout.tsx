@@ -7,7 +7,7 @@ import { Redirect, Tabs, type ErrorBoundaryProps } from 'expo-router';
 import { AppErrorScreen } from '@/src/widgets/organisms/AppErrorScreen';
 import React from 'react';
 import { Platform, Text, View } from 'react-native';
-import { PriceTimestamp } from '@/src/widgets/molecules/PriceTimestamp';
+import { MarketStatusBadge } from '@/src/widgets/molecules/MarketStatusBadge';
 
 function TabLabel({ title, focused }: { title: string; focused: boolean }) {
   const { colors } = useTheme();
@@ -75,7 +75,7 @@ export default function TabLayout() {
           headerTitle: ({ children }) => (
             <View style={{ flexDirection: 'row', alignItems: 'center', gap: 10 }}>
               <Text style={{ fontSize: 22, fontWeight: '800', color: colors.brand.ink }}>{children}</Text>
-              <PriceTimestamp />
+              <MarketStatusBadge />
             </View>
           ),
           tabBarLabel: ({ focused }) => <TabLabel title="Piyasa" focused={focused} />,

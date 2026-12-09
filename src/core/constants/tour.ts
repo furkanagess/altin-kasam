@@ -20,6 +20,9 @@ const MARKET_TOP = { id: 'market', to: 'top' } as const;
 const toTarget = (id: string) => ({ id, to: 'target' }) as const;
 
 /** İlk açılış turu: kısa tutuldu; her adım tek bakışta okunur. */
+/** Uygulama turu kapalı: otomatik başlamaz, Ayarlar'da da sunulmaz. Açmak için `true` yap. */
+export const TOUR_ENABLED = false;
+
 export const TOUR_STEPS: readonly TourStep[] = [
   {
     id: 'welcome',
@@ -43,7 +46,7 @@ export const TOUR_STEPS: readonly TourStep[] = [
     scroll: MARKET_TOP,
     demo: 'charts',
     title: 'Dört grafik, tek dokunuş',
-    body: 'Sekmelerle ya da yana kaydırarak geç. İşte gümüş, Brent ve altın/gümüş rasyosu…',
+    body: 'Sekmelerle ya da yana kaydırarak geç. İşte gümüş, dolar, DXY, petrol ve altın/gümüş rasyosu…',
   },
   {
     id: 'chart',
